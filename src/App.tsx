@@ -628,7 +628,8 @@ export default function App() {
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col lg:pl-60 min-w-0">
         {/* Compact Sticky Top Bar */}
-        <header className="sticky top-0 z-20 h-12 lg:h-14 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200 pt-[var(--sat)] pl-[var(--sal)] pr-[var(--sar)]">
+          <div className="h-12 lg:h-14 px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="min-w-0 flex items-center gap-2">
             <span className="lg:hidden text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
               Flow Academic
@@ -730,10 +731,11 @@ export default function App() {
               )}
             </div>
           </div>
+          </div>
         </header>
 
         {/* Main Workspace Container */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-20 lg:pb-8 space-y-5">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-[calc(5rem+var(--sab))] lg:pb-8 space-y-5">
           {/* Active Push Alerts Stack */}
           {activeAlerts.length > 0 && (
             <div aria-live="polite" className="space-y-2">
@@ -862,25 +864,27 @@ export default function App() {
       {/* Mobile Fixed Bottom Tab Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-14 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-4"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-[var(--sab)] pl-[var(--sal)] pr-[var(--sar)]"
       >
-        {NAV_ITEMS.map(({ id, mobileLabel, icon: Icon }) => {
-          const active = activeTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setActiveTab(id)}
-              aria-current={active ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
-                active ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              <Icon className="w-5 h-5" aria-hidden="true" />
-              <span className="text-[11px] font-medium leading-none">{mobileLabel}</span>
-            </button>
-          );
-        })}
+        <div className="h-14 grid grid-cols-4">
+          {NAV_ITEMS.map(({ id, mobileLabel, icon: Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
+                  active ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="w-5 h-5" aria-hidden="true" />
+                <span className="text-[11px] font-medium leading-none">{mobileLabel}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
       {/* Modals */}

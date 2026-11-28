@@ -107,12 +107,12 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] pt-[var(--sat)] sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="course-modal-title"
     >
-      <div className="w-full sm:max-w-lg max-h-[92vh] flex flex-col bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-lg overflow-hidden">
+      <div className="w-full sm:max-w-lg max-h-[calc(100dvh-var(--sat)-0.75rem)] sm:max-h-[90vh] flex flex-col bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-lg overflow-hidden pb-[var(--sab)] sm:pb-0">
         <div className="sm:hidden w-10 h-1 bg-slate-300 rounded-full mx-auto mt-2.5" aria-hidden="true" />
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <h2 id="course-modal-title" className="text-base font-semibold text-slate-900">
