@@ -1,0 +1,6 @@
+{
+  "name": "Flow Academic",
+  "description": "Manage your academic course schedule, assignments, exam deadlines, push reminders, and Google Calendar sync in one responsive dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

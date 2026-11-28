@@ -1,0 +1,835 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Bell,
+  BookOpen,
+  Calendar as CalendarIcon,
+  CheckSquare,
+  LayoutDashboard,
+  Plus,
+  RefreshCw,
+  X,
+} from 'lucide-react';
+import type { User } from 'firebase/auth';
+import type {
+  AcademicTask,
+  ActiveTab,
+  Course,
+  GoogleCalendarEvent,
+  GoogleCalendarMeta,
+  NotificationPrefs,
+  PushAlert,
+} from './types/academic';
+import { createSeedData } from './data/seed';
+import {
+  addDays,
+  evaluateDueAlerts,
+  generateICSExport,
+} from './utils/academic';
+import {
+  getAccessToken,
+  initGoogleAuth,
+  signInWithGoogleCalendar,
+  signOutGoogle,
+} from './services/googleAuth';
+import {
+  deleteGoogleCalendarEvent,
+  fetchGoogleCalendarEvents,
+  listGoogleCalendars,
+  upsertGoogleCalendarTask,
+} from './services/googleCalendar';
+import {
+  getBrowserNotificationPermission,
+  requestBrowserNotificationPermission,
+  triggerBrowserNotification,
+  type BrowserNotificationPermission,
+} from './services/notifications';
+import { OverviewView } from './components/OverviewView';
+import { TasksView } from './components/TasksView';
+import { CalendarView } from './components/CalendarView';
+import { CoursesView } from './components/CoursesView';
+import { TaskModal } from './components/TaskModal';
+import { CourseModal } from './components/CourseModal';
+import { SyncAlertsModal } from './components/SyncAlertsModal';
+import { ConfirmModal } from './components/ConfirmModal';
+
+const STORAGE_KEY = 'flow_academic_state_v1';
+
+interface PersistedState {
+  courses: Course[];
+  tasks: AcademicTask[];
+  notificationPrefs: NotificationPrefs;
+}
+
+function loadInitialState(): PersistedState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      if (Array.isArray(parsed.courses) && Array.isArray(parsed.tasks) && parsed.notificationPrefs) {
+        return {
+          courses: parsed.courses,
+          tasks: parsed.tasks,
+          notificationPrefs: parsed.notificationPrefs,
+        };
+      }
+    }
+  } catch {
+    // Fallback to deterministic seed data
+  }
+  return createSeedData();
+}
+
+interface ConfirmDialogState {
+  title: string;
+  description: string;
+  items?: string[];
+  confirmLabel: string;
+  tone?: 'primary' | 'danger';
+  action: () => Promise<void> | void;
+}
+
+const NAV_ITEMS: Array<{ id: ActiveTab; label: string; mobileLabel: string; icon: typeof LayoutDashboard }> = [
+  { id: 'overview', label: 'Overview', mobileLabel: 'Overview', icon: LayoutDashboard },
+  { id: 'tasks', label: 'Assignments', mobileLabel: 'Tasks', icon: CheckSquare },
+  { id: 'calendar', label: 'Calendar', mobileLabel: 'Calendar', icon: CalendarIcon },
+  { id: 'courses', label: 'Courses', mobileLabel: 'Courses', icon: BookOpen },
+];
+
+export default function App() {
+  const initial = useMemo(() => loadInitialState(), []);
+  const [courses, setCourses] = useState<Course[]>(initial.courses);
+  const [tasks, setTasks] = useState<AcademicTask[]>(initial.tasks);
+  const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(
+    initial.notificationPrefs
+  );
+  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+
+  // Modals
+  const [taskModalOpen, setTaskModalOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<AcademicTask | null>(null);
+  const [defaultTaskDate, setDefaultTaskDate] = useState<string | undefined>(undefined);
+  const [courseModalOpen, setCourseModalOpen] = useState(false);
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
+  const [syncModalSection, setSyncModalSection] = useState<'google' | 'alerts'>('google');
+  const [confirmState, setConfirmState] = useState<ConfirmDialogState | null>(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
+  // Google Calendar live state (in-memory only for tokens & fetched events)
+  const [googleUser, setGoogleUser] = useState<User | null>(null);
+  const [googleConnected, setGoogleConnected] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [googleError, setGoogleError] = useState<string | null>(null);
+  const [calendars, setCalendars] = useState<GoogleCalendarMeta[]>([]);
+  const [selectedCalendarId, setSelectedCalendarId] = useState<string>('primary');
+  const [googleEvents, setGoogleEvents] = useState<GoogleCalendarEvent[]>([]);
+  const [lastSyncedLabel, setLastSyncedLabel] = useState<string | null>(null);
+
+  // Push alerts state
+  const [browserPermission, setBrowserPermission] = useState<BrowserNotificationPermission>(() =>
+    getBrowserNotificationPermission()
+  );
+  const [activeAlerts, setActiveAlerts] = useState<PushAlert[]>([]);
+  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
+  const notifiedIdsRef = useRef<Set<string>>(new Set());
+
+  const showFeedback = useCallback((msg: string) => {
+    setFeedbackMessage(msg);
+  }, []);
+
+  useEffect(() => {
+    if (!feedbackMessage) return;
+    const t = window.setTimeout(() => setFeedbackMessage(null), 4000);
+    return () => window.clearTimeout(t);
+  }, [feedbackMessage]);
+
+  // Persist academic data locally (never tokens)
+  useEffect(() => {
+    try {
+      const state: PersistedState = { courses, tasks, notificationPrefs };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [courses, tasks, notificationPrefs]);
+
+  // Initialize Firebase Auth listener for Google Calendar
+  useEffect(() => {
+    const unsubscribe = initGoogleAuth(
+      (user) => {
+        setGoogleUser(user);
+        setGoogleConnected(true);
+      },
+      () => {
+        setGoogleUser(null);
+        setGoogleConnected(false);
+        setCalendars([]);
+        setGoogleEvents([]);
+      }
+    );
+    return () => unsubscribe();
+  }, []);
+
+  // Push notification evaluation loop
+  useEffect(() => {
+    const checkAlerts = () => {
+      const due = evaluateDueAlerts(tasks, courses, notificationPrefs, new Date());
+      setActiveAlerts(due);
+      for (const alert of due) {
+        if (!notifiedIdsRef.current.has(alert.id)) {
+          notifiedIdsRef.current.add(alert.id);
+          triggerBrowserNotification(alert.title, `${alert.subtitle} (${alert.dueLabel})`);
+        }
+      }
+    };
+    checkAlerts();
+    const interval = window.setInterval(checkAlerts, 30000);
+    return () => window.clearInterval(interval);
+  }, [tasks, courses, notificationPrefs]);
+
+  const pullGoogleEvents = useCallback(
+    async (calId?: string) => {
+      const token = getAccessToken();
+      if (!token) {
+        setGoogleConnected(false);
+        setGoogleError('Please sign in with Google to refresh calendar events.');
+        return;
+      }
+      const targetId = calId || selectedCalendarId || 'primary';
+      setGoogleBusy(true);
+      setGoogleError(null);
+      try {
+        const now = new Date();
+        const events = await fetchGoogleCalendarEvents(
+          token,
+          targetId,
+          addDays(now, -30),
+          addDays(now, 90)
+        );
+        setGoogleEvents(events);
+        setLastSyncedLabel(
+          new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+        );
+      } catch (err: unknown) {
+        setGoogleError(err instanceof Error ? err.message : 'Unable to fetch Google Calendar events.');
+      } finally {
+        setGoogleBusy(false);
+      }
+    },
+    [selectedCalendarId]
+  );
+
+  const handleGoogleSignIn = async () => {
+    setGoogleBusy(true);
+    setGoogleError(null);
+    try {
+      const { user, accessToken } = await signInWithGoogleCalendar();
+      setGoogleUser(user);
+      setGoogleConnected(true);
+      const list = await listGoogleCalendars(accessToken);
+      setCalendars(list);
+      const primary = list.find((c) => c.primary)?.id ?? list[0]?.id ?? 'primary';
+      setSelectedCalendarId(primary);
+      await pullGoogleEvents(primary);
+      showFeedback('Connected to Google Calendar.');
+    } catch (err: unknown) {
+      setGoogleError(err instanceof Error ? err.message : 'Google sign-in was cancelled or failed.');
+    } finally {
+      setGoogleBusy(false);
+    }
+  };
+
+  const handleGoogleSignOut = async () => {
+    await signOutGoogle();
+    setGoogleUser(null);
+    setGoogleConnected(false);
+    setCalendars([]);
+    setGoogleEvents([]);
+    setLastSyncedLabel(null);
+    showFeedback('Disconnected from Google Calendar.');
+  };
+
+  const selectedCalendarName =
+    calendars.find((c) => c.id === selectedCalendarId)?.summary || 'Primary Calendar';
+
+  // Single task sync (with mandatory explicit confirmation dialog before mutating Google Calendar)
+  const requestSyncSingleTask = (task: AcademicTask) => {
+    if (!googleConnected || !getAccessToken()) {
+      setSyncModalSection('google');
+      setSyncModalOpen(true);
+      return;
+    }
+    const course = courses.find((c) => c.id === task.courseId);
+    const isUpdate = Boolean(task.googleEventId);
+    setConfirmState({
+      title: isUpdate ? 'Update Google Calendar Event?' : 'Push Deadline to Google Calendar?',
+      description: isUpdate
+        ? `Update "${task.title}" on "${selectedCalendarName}" with its latest date, notes, and reminder settings?`
+        : `Add "${task.title}" to "${selectedCalendarName}" with automatic reminders?`,
+      items: [`${course?.code ?? 'Course'} — ${task.title}`],
+      confirmLabel: isUpdate ? 'Update Event' : 'Push to Calendar',
+      tone: 'primary',
+      action: async () => {
+        const token = getAccessToken();
+        if (!token) throw new Error('Session expired. Please sign in again.');
+        const eventId = await upsertGoogleCalendarTask(token, selectedCalendarId, task, course);
+        setTasks((prev) =>
+          prev.map((t) => (t.id === task.id ? { ...t, googleEventId: eventId } : t))
+        );
+        await pullGoogleEvents(selectedCalendarId);
+        showFeedback(isUpdate ? 'Updated event in Google Calendar.' : 'Pushed deadline to Google Calendar.');
+      },
+    });
+  };
+
+  // Bulk push pending tasks (with mandatory confirmation dialog listing all affected items)
+  const requestBulkPushPending = () => {
+    if (!googleConnected || !getAccessToken()) {
+      setSyncModalSection('google');
+      setSyncModalOpen(true);
+      return;
+    }
+    const unsynced = tasks.filter((t) => !t.completed && !t.googleEventId);
+    if (unsynced.length === 0) {
+      showFeedback('All pending deadlines are already synced.');
+      return;
+    }
+    const courseMap = new Map(courses.map((c) => [c.id, c]));
+    setConfirmState({
+      title: `Push ${unsynced.length} Pending Deadlines to Google Calendar?`,
+      description: `This will create ${unsynced.length} new event(s) in "${selectedCalendarName}" with popup reminders.`,
+      items: unsynced.map((t) => `${courseMap.get(t.courseId)?.code ?? 'Course'} — ${t.title}`),
+      confirmLabel: `Push ${unsynced.length} Event${unsynced.length === 1 ? '' : 's'}`,
+      tone: 'primary',
+      action: async () => {
+        const token = getAccessToken();
+        if (!token) throw new Error('Session expired. Please sign in again.');
+        const updates = new Map<string, string>();
+        for (const t of unsynced) {
+          const id = await upsertGoogleCalendarTask(
+            token,
+            selectedCalendarId,
+            t,
+            courseMap.get(t.courseId)
+          );
+          updates.set(t.id, id);
+        }
+        setTasks((prev) =>
+          prev.map((t) => (updates.has(t.id) ? { ...t, googleEventId: updates.get(t.id) } : t))
+        );
+        await pullGoogleEvents(selectedCalendarId);
+        showFeedback(`Synced ${updates.size} deadlines to Google Calendar.`);
+      },
+    });
+  };
+
+  // Task CRUD
+  const handleSaveTask = (data: Omit<AcademicTask, 'id'> & { id?: string }) => {
+    if (data.id) {
+      setTasks((prev) => prev.map((t) => (t.id === data.id ? { ...t, ...data, id: data.id } : t)));
+      showFeedback('Deadline updated.');
+    } else {
+      const id = `task-${Date.now()}`;
+      setTasks((prev) => [{ ...data, id }, ...prev]);
+      showFeedback('Deadline added.');
+    }
+    setTaskModalOpen(false);
+    setEditingTask(null);
+    setDefaultTaskDate(undefined);
+  };
+
+  const handleToggleComplete = (id: string) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)));
+  };
+
+  const requestDeleteTask = (task: AcademicTask) => {
+    const syncedAndConnected = Boolean(task.googleEventId && googleConnected && getAccessToken());
+    setConfirmState({
+      title: 'Delete Deadline?',
+      description: syncedAndConnected
+        ? `Remove "${task.title}" from your dashboard and delete its linked event from "${selectedCalendarName}"?`
+        : `Remove "${task.title}" from your semester dashboard? This cannot be undone.`,
+      confirmLabel: 'Delete',
+      tone: 'danger',
+      action: async () => {
+        if (syncedAndConnected && task.googleEventId) {
+          const token = getAccessToken();
+          if (token) {
+            await deleteGoogleCalendarEvent(token, selectedCalendarId, task.googleEventId);
+            await pullGoogleEvents(selectedCalendarId);
+          }
+        }
+        setTasks((prev) => prev.filter((t) => t.id !== task.id));
+        showFeedback('Deadline deleted.');
+      },
+    });
+  };
+
+  // Course CRUD
+  const handleSaveCourse = (data: Omit<Course, 'id'> & { id?: string }) => {
+    if (data.id) {
+      setCourses((prev) => prev.map((c) => (c.id === data.id ? { ...c, ...data, id: data.id } : c)));
+      showFeedback('Course updated.');
+    } else {
+      const id = `course-${Date.now()}`;
+      setCourses((prev) => [...prev, { ...data, id }]);
+      showFeedback('Course added.');
+    }
+    setCourseModalOpen(false);
+    setEditingCourse(null);
+  };
+
+  const requestDeleteCourse = (course: Course) => {
+    const linkedCount = tasks.filter((t) => t.courseId === course.id).length;
+    setConfirmState({
+      title: `Delete ${course.code}?`,
+      description:
+        linkedCount > 0
+          ? `Deleting "${course.title}" will also remove ${linkedCount} linked assignment(s)/exam(s).`
+          : `Remove "${course.title}" from your course schedule?`,
+      confirmLabel: 'Delete Course',
+      tone: 'danger',
+      action: () => {
+        setCourses((prev) => prev.filter((c) => c.id !== course.id));
+        setTasks((prev) => prev.filter((t) => t.courseId !== course.id));
+        showFeedback(`${course.code} removed.`);
+      },
+    });
+  };
+
+  // Push alerts helpers
+  const handleRequestBrowserPermission = async () => {
+    const perm = await requestBrowserNotificationPermission();
+    setBrowserPermission(perm);
+    if (perm === 'granted') {
+      triggerBrowserNotification(
+        'Flow Academic Alerts Enabled',
+        'You will receive push reminders for upcoming exams and major project due dates.'
+      );
+      showFeedback('Browser push notifications enabled.');
+    }
+  };
+
+  const handleSendTestAlert = () => {
+    const testAlert: PushAlert = {
+      id: `test-${Date.now()}`,
+      taskId: '',
+      title: 'Exam Reminder: Upcoming Milestone Check',
+      subtitle: 'Push alert preview · Lead time active',
+      type: 'exam',
+      dueLabel: 'Test notification',
+    };
+    triggerBrowserNotification(testAlert.title, testAlert.subtitle);
+    setActiveAlerts((prev) => [testAlert, ...prev.filter((a) => !a.id.startsWith('test-'))]);
+    setSyncModalOpen(false);
+  };
+
+  const handleDismissAlert = (alertId: string) => {
+    setActiveAlerts((prev) => prev.filter((a) => a.id !== alertId));
+    if (!alertId.startsWith('test-')) {
+      setNotificationPrefs((prev) => ({
+        ...prev,
+        dismissedAlertIds: Array.from(new Set([...prev.dismissedAlertIds, alertId])),
+      }));
+    }
+  };
+
+  const handleDownloadIcs = () => {
+    const ics = generateICSExport(tasks, courses);
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'flow-academic-schedule.ics';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showFeedback('Downloaded flow-academic-schedule.ics');
+  };
+
+  const requestResetData = () => {
+    setConfirmState({
+      title: 'Reset to Sample Semester?',
+      description: 'This replaces your current local courses and deadlines with the default sample schedule.',
+      confirmLabel: 'Reset Data',
+      tone: 'danger',
+      action: () => {
+        const fresh = createSeedData();
+        setCourses(fresh.courses);
+        setTasks(fresh.tasks);
+        setNotificationPrefs(fresh.notificationPrefs);
+        notifiedIdsRef.current.clear();
+        setSyncModalOpen(false);
+        showFeedback('Restored sample semester data.');
+      },
+    });
+  };
+
+  const executeConfirm = async () => {
+    if (!confirmState) return;
+    setConfirmBusy(true);
+    try {
+      await confirmState.action();
+      setConfirmState(null);
+    } catch (err: unknown) {
+      setGoogleError(err instanceof Error ? err.message : 'Action failed.');
+      setConfirmState(null);
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+
+  const openNewTask = (dateKey?: string) => {
+    setEditingTask(null);
+    setDefaultTaskDate(dateKey);
+    setTaskModalOpen(true);
+  };
+
+  const openSyncModal = (section: 'google' | 'alerts') => {
+    setSyncModalSection(section);
+    setSyncModalOpen(true);
+  };
+
+  const pageTitle =
+    activeTab === 'overview'
+      ? 'Semester Overview'
+      : activeTab === 'tasks'
+      ? 'Assignments & Deadlines'
+      : activeTab === 'calendar'
+      ? 'Semester Calendar'
+      : 'Course Schedule';
+
+  const unsyncedPendingCount = tasks.filter((t) => !t.completed && !t.googleEventId).length;
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
+      {/* Desktop Left Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
+        <div className="h-14 px-5 flex items-center border-b border-slate-100">
+          <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+            Flow Academic
+          </span>
+        </div>
+
+        <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-1">
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setActiveTab(id)}
+                aria-current={active ? 'page' : undefined}
+                className={`w-full min-h-[42px] px-3 py-2 flex items-center gap-3 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
+                  active
+                    ? 'bg-blue-50 text-blue-700'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-slate-100 space-y-1.5">
+          <button
+            type="button"
+            onClick={() => openSyncModal('google')}
+            className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap"
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <RefreshCw className="w-3.5 h-3.5 shrink-0 text-blue-600" aria-hidden="true" />
+              Google Calendar
+            </span>
+            <span className={`text-[11px] ${googleConnected ? 'text-emerald-700' : 'text-slate-500'}`}>
+              {googleConnected ? 'On' : 'Off'}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openSyncModal('alerts')}
+            className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <Bell className="w-3.5 h-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+              Push Alerts
+            </span>
+            <span className="text-[11px] font-mono tabular-nums text-slate-500">
+              {notificationPrefs.enabled ? `${notificationPrefs.leadHours}h` : 'Off'}
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Shell */}
+      <div className="flex-1 flex flex-col lg:pl-60 min-w-0">
+        {/* Compact Sticky Top Bar (48px mobile / 56px desktop — keeps mobile sticky cap < 15%) */}
+        <header className="sticky top-0 z-20 h-12 lg:h-14 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
+          <div className="min-w-0 flex items-center gap-2">
+            <span className="lg:hidden text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
+              Flow Academic
+            </span>
+            <h1 className="hidden lg:block text-base font-semibold text-slate-900 truncate">
+              {pageTitle}
+            </h1>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => openSyncModal('google')}
+              aria-label="Open calendar sync and push alerts"
+              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
+            >
+              <Bell className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openNewTask()}
+              aria-label="New Deadline"
+              className="min-h-[38px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="sm:hidden">Add</span>
+              <span className="hidden sm:inline">New Deadline</span>
+            </button>
+          </div>
+        </header>
+
+        {/* Main Workspace Container */}
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-20 lg:pb-8 space-y-5">
+          {/* Active Push Alerts Stack */}
+          {activeAlerts.length > 0 && (
+            <div aria-live="polite" className="space-y-2">
+              {activeAlerts.slice(0, 2).map((alert) => (
+                <div
+                  key={alert.id}
+                  role="status"
+                  className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
+                >
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <Bell className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-slate-900 leading-snug">
+                        {alert.title}
+                      </div>
+                      <div className="text-xs text-slate-600 mt-0.5">
+                        {alert.subtitle} · {alert.dueLabel}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-end gap-1.5 shrink-0">
+                    {alert.taskId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleToggleComplete(alert.taskId);
+                          handleDismissAlert(alert.id);
+                        }}
+                        className="min-h-[36px] px-3 py-1 text-xs font-medium text-slate-800 bg-white border border-amber-200 rounded-lg hover:bg-amber-100/60 transition-colors whitespace-nowrap"
+                      >
+                        Mark Done
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDismissAlert(alert.id)}
+                      aria-label={`Dismiss alert "${alert.title}"`}
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-amber-100 hover:text-slate-900 transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Transient Action Feedback */}
+          {feedbackMessage && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg flex items-center justify-between gap-3"
+            >
+              <span>{feedbackMessage}</span>
+              <button
+                type="button"
+                onClick={() => setFeedbackMessage(null)}
+                aria-label="Dismiss notification"
+                className="text-slate-300 hover:text-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {activeTab === 'overview' && (
+            <OverviewView
+              courses={courses}
+              tasks={tasks}
+              notificationPrefs={notificationPrefs}
+              browserPermission={browserPermission}
+              googleConnected={googleConnected}
+              onToggleComplete={handleToggleComplete}
+              onEditTask={(t) => {
+                setEditingTask(t);
+                setTaskModalOpen(true);
+              }}
+              onNewTask={() => openNewTask()}
+              onSyncTask={requestSyncSingleTask}
+              onOpenSyncModal={openSyncModal}
+              onNavigateTab={(tab) => setActiveTab(tab)}
+            />
+          )}
+
+          {activeTab === 'tasks' && (
+            <TasksView
+              courses={courses}
+              tasks={tasks}
+              googleConnected={googleConnected}
+              onNewTask={() => openNewTask()}
+              onEditTask={(t) => {
+                setEditingTask(t);
+                setTaskModalOpen(true);
+              }}
+              onToggleComplete={handleToggleComplete}
+              onDeleteTask={requestDeleteTask}
+              onSyncTask={requestSyncSingleTask}
+              onBulkSyncPending={requestBulkPushPending}
+            />
+          )}
+
+          {activeTab === 'calendar' && (
+            <CalendarView
+              courses={courses}
+              tasks={tasks}
+              googleEvents={googleEvents}
+              googleConnected={googleConnected}
+              googleBusy={googleBusy}
+              onEditTask={(t) => {
+                setEditingTask(t);
+                setTaskModalOpen(true);
+              }}
+              onAddTaskOnDate={(dateKey) => openNewTask(dateKey)}
+              onOpenGoogleSync={() => openSyncModal('google')}
+              onRefreshGoogle={() => pullGoogleEvents()}
+              onDownloadIcs={handleDownloadIcs}
+            />
+          )}
+
+          {activeTab === 'courses' && (
+            <CoursesView
+              courses={courses}
+              tasks={tasks}
+              onAddCourse={() => {
+                setEditingCourse(null);
+                setCourseModalOpen(true);
+              }}
+              onEditCourse={(c) => {
+                setEditingCourse(c);
+                setCourseModalOpen(true);
+              }}
+              onDeleteCourse={requestDeleteCourse}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Mobile Fixed Bottom Tab Bar (56px height; 48+56=104px -> 12.3% of 844px mobile viewport) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-14 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-4"
+      >
+        {NAV_ITEMS.map(({ id, mobileLabel, icon: Icon }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setActiveTab(id)}
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
+                active ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900'
+              }`}
+            >
+              <Icon className="w-5 h-5" aria-hidden="true" />
+              <span className="text-[11px] font-medium leading-none">{mobileLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Modals */}
+      <TaskModal
+        open={taskModalOpen}
+        courses={courses}
+        initialTask={editingTask}
+        defaultDateKey={defaultTaskDate}
+        onSave={handleSaveTask}
+        onClose={() => {
+          setTaskModalOpen(false);
+          setEditingTask(null);
+          setDefaultTaskDate(undefined);
+        }}
+      />
+
+      <CourseModal
+        open={courseModalOpen}
+        initialCourse={editingCourse}
+        onSave={handleSaveCourse}
+        onClose={() => {
+          setCourseModalOpen(false);
+          setEditingCourse(null);
+        }}
+      />
+
+      <SyncAlertsModal
+        open={syncModalOpen}
+        initialSection={syncModalSection}
+        googleUser={googleUser}
+        googleConnected={googleConnected}
+        googleBusy={googleBusy}
+        googleError={googleError}
+        calendars={calendars}
+        selectedCalendarId={selectedCalendarId}
+        lastSyncedLabel={lastSyncedLabel}
+        importedEventCount={googleEvents.length}
+        unsyncedPendingCount={unsyncedPendingCount}
+        onSelectCalendar={(id) => {
+          setSelectedCalendarId(id);
+          pullGoogleEvents(id);
+        }}
+        onGoogleSignIn={handleGoogleSignIn}
+        onGoogleSignOut={handleGoogleSignOut}
+        onPullGoogleEvents={() => pullGoogleEvents()}
+        onRequestBulkPush={requestBulkPushPending}
+        notificationPrefs={notificationPrefs}
+        browserPermission={browserPermission}
+        onUpdatePrefs={setNotificationPrefs}
+        onRequestPermission={handleRequestBrowserPermission}
+        onSendTestAlert={handleSendTestAlert}
+        onDownloadIcs={handleDownloadIcs}
+        onRequestResetData={requestResetData}
+        onClose={() => setSyncModalOpen(false)}
+      />
+
+      <ConfirmModal
+        open={Boolean(confirmState)}
+        title={confirmState?.title ?? ''}
+        description={confirmState?.description ?? ''}
+        items={confirmState?.items}
+        confirmLabel={confirmState?.confirmLabel ?? 'Confirm'}
+        tone={confirmState?.tone}
+        busy={confirmBusy}
+        onConfirm={executeConfirm}
+        onCancel={() => setConfirmState(null)}
+      />
+    </div>
+  );
+}
