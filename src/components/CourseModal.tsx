@@ -61,8 +61,8 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!code.trim() || !title.trim()) {
-      setError('Course code and title are required.');
+    if (!title.trim()) {
+      setError('Please enter a course name.');
       return;
     }
     if (days.length === 0) {
@@ -79,10 +79,20 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
       return;
     }
 
+    const cleanTitle = title.trim();
+    const generatedCode =
+      code.trim().toUpperCase() ||
+      cleanTitle
+        .split(/\s+/)
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 4)
+        .toUpperCase();
+
     onSave({
       id: initialCourse?.id,
-      code: code.trim().toUpperCase(),
-      title: title.trim(),
+      code: generatedCode,
+      title: cleanTitle,
       instructor: instructor.trim() || 'TBA',
       credits: parsedCredits,
       color,
@@ -106,7 +116,7 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
         <div className="sm:hidden w-10 h-1 bg-slate-300 rounded-full mx-auto mt-2.5" aria-hidden="true" />
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <h2 id="course-modal-title" className="text-base font-semibold text-slate-900">
-            {initialCourse ? 'Edit Course' : 'Add Course'}
+            {initialCourse ? 'Edit Course' : 'Add Custom Course'}
           </h2>
           <button
             type="button"
@@ -126,31 +136,31 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div>
-              <label htmlFor="course-code" className="block text-xs font-medium text-slate-700 mb-1.5">
-                Code
-              </label>
-              <input
-                id="course-code"
-                type="text"
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="CS 410"
-                className="w-full h-11 px-3 text-sm font-mono text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-              />
-            </div>
-
             <div className="sm:col-span-2">
               <label htmlFor="course-title" className="block text-xs font-medium text-slate-700 mb-1.5">
-                Course Title
+                Custom Course Name
               </label>
               <input
                 id="course-title"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Distributed Systems"
+                placeholder="e.g., Organic Chemistry or Senior Thesis"
                 className="w-full h-11 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="course-code" className="block text-xs font-medium text-slate-700 mb-1.5">
+                Short Code (optional)
+              </label>
+              <input
+                id="course-code"
+                type="text"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder="e.g., CHEM 201"
+                className="w-full h-11 px-3 text-sm font-mono text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
               />
             </div>
           </div>

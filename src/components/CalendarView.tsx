@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Plus, RefreshCw } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import type { AcademicTask, Course, GoogleCalendarEvent } from '../types/academic';
 import {
   addDays,
@@ -15,26 +15,16 @@ interface CalendarViewProps {
   courses: Course[];
   tasks: AcademicTask[];
   googleEvents: GoogleCalendarEvent[];
-  googleConnected: boolean;
-  googleBusy: boolean;
   onEditTask: (task: AcademicTask) => void;
   onAddTaskOnDate: (dateKey: string) => void;
-  onOpenGoogleSync: () => void;
-  onRefreshGoogle: () => void;
-  onDownloadIcs: () => void;
 }
 
 export function CalendarView({
   courses,
   tasks,
   googleEvents,
-  googleConnected,
-  googleBusy,
   onEditTask,
   onAddTaskOnDate,
-  onOpenGoogleSync,
-  onRefreshGoogle,
-  onDownloadIcs,
 }: CalendarViewProps) {
   const today = new Date();
   const todayKey = toDateKey(today);
@@ -109,60 +99,28 @@ export function CalendarView({
           </h2>
         </div>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setViewMode('month')}
-              className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                viewMode === 'month'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Month
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('week')}
-              className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                viewMode === 'week'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Week
-            </button>
-          </div>
-
-          {googleConnected ? (
-            <button
-              type="button"
-              onClick={onRefreshGoogle}
-              disabled={googleBusy}
-              className="min-h-[40px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${googleBusy ? 'animate-spin' : ''}`} />
-              Refresh Cal
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenGoogleSync}
-              className="min-h-[40px] px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
-            >
-              Connect Google Cal
-            </button>
-          )}
-
+        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
           <button
             type="button"
-            onClick={onDownloadIcs}
-            aria-label="Download .ics calendar file"
-            className="min-h-[40px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+            onClick={() => setViewMode('month')}
+            className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              viewMode === 'month'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
           >
-            <Download className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">.ics</span>
+            Month
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('week')}
+            className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              viewMode === 'week'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Week
           </button>
         </div>
       </div>

@@ -19,7 +19,6 @@ interface TasksViewProps {
   onToggleComplete: (id: string) => void;
   onDeleteTask: (task: AcademicTask) => void;
   onSyncTask: (task: AcademicTask) => void;
-  onBulkSyncPending: () => void;
 }
 
 export function TasksView({
@@ -31,7 +30,6 @@ export function TasksView({
   onToggleComplete,
   onDeleteTask,
   onSyncTask,
-  onBulkSyncPending,
 }: TasksViewProps) {
   const [search, setSearch] = useState('');
   const [courseId, setCourseId] = useState('all');
@@ -47,38 +45,24 @@ export function TasksView({
     { search, courseId, type, status, sortBy },
     now
   );
-  const unsyncedCount = tasks.filter((t) => !t.completed && !t.googleEventId).length;
 
   return (
     <div className="space-y-4">
       {/* Filter & Search Toolbar */}
       <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="relative flex-1">
-            <Search
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label="Search assignments and exams"
-              placeholder="Search by title, course code, or notes..."
-              className="w-full h-11 pl-9 pr-3 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onBulkSyncPending}
-              className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              {googleConnected ? `Sync Pending (${unsyncedCount})` : 'Sync to Google Cal'}
-            </button>
-          </div>
+        <div className="relative">
+          <Search
+            className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search assignments and exams"
+            placeholder="Search by title, course name, or notes..."
+            className="w-full h-11 pl-9 pr-3 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+          />
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
@@ -115,7 +99,7 @@ export function TasksView({
             <option value="all">All courses</option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.code}
+                {c.title}
               </option>
             ))}
           </select>
@@ -222,7 +206,7 @@ export function TasksView({
                               course ? COURSE_SWATCH[course.color] : 'bg-slate-400'
                             }`}
                           />
-                          {course?.code ?? 'Course'}
+                          {course?.title ?? 'Course'}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>{capitalize(task.type)}</span>
@@ -274,15 +258,17 @@ export function TasksView({
                     </div>
 
                     <div className="flex items-center gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => onSyncTask(task)}
-                        aria-label={`Sync "${task.title}" to Google Calendar`}
-                        title="Sync to Google Calendar"
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition-colors"
-                      >
-                        <Upload className="w-4 h-4" />
-                      </button>
+                      {googleConnected && (
+                        <button
+                          type="button"
+                          onClick={() => onSyncTask(task)}
+                          aria-label={`Sync "${task.title}" to Google Calendar`}
+                          title="Sync to Google Calendar"
+                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition-colors"
+                        >
+                          <Upload className="w-4 h-4" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onEditTask(task)}

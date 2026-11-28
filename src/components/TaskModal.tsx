@@ -8,9 +8,14 @@ interface TaskModalProps {
   courses: Course[];
   initialTask: AcademicTask | null;
   defaultDateKey?: string;
-  onSave: (task: Omit<AcademicTask, 'id'> & { id?: string }) => void;
+  onSave: (
+    task: Omit<AcademicTask, 'id'> & { id?: string },
+    customCourseName?: string
+  ) => void;
   onClose: () => void;
 }
+
+const CUSTOM_COURSE_VALUE = '__custom__';
 
 export function TaskModal({
   open,
@@ -22,6 +27,7 @@ export function TaskModal({
 }: TaskModalProps) {
   const [title, setTitle] = useState('');
   const [courseId, setCourseId] = useState('');
+  const [customCourseName, setCustomCourseName] = useState('');
   const [type, setType] = useState<TaskType>('assignment');
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
@@ -34,7 +40,8 @@ export function TaskModal({
     if (!open) return;
     if (initialTask) {
       setTitle(initialTask.title);
-      setCourseId(initialTask.courseId);
+      setCourseId(initialTask.courseId || CUSTOM_COURSE_VALUE);
+      setCustomCourseName('');
       setType(initialTask.type);
       setDueDate(initialTask.dueDate.slice(0, 16));
       setPriority(initialTask.priority);
@@ -44,7 +51,8 @@ export function TaskModal({
     } else {
       const datePrefix = defaultDateKey || toDateKey(new Date());
       setTitle('');
-      setCourseId(courses[0]?.id ?? '');
+      setCourseId(courses[0]?.id ?? CUSTOM_COURSE_VALUE);
+      setCustomCourseName('');
       setType('assignment');
       setDueDate(`${datePrefix}T23:59`);
       setPriority('medium');
@@ -57,6 +65,8 @@ export function TaskModal({
 
   if (!open) return null;
 
+  const isCustomCourse = courses.length === 0 || courseId === CUSTOM_COURSE_VALUE;
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const trimmed = title.trim();
@@ -64,8 +74,12 @@ export function TaskModal({
       setError('Please enter a title for this deadline.');
       return;
     }
-    if (!courseId) {
-      setError('Please select a course first.');
+    if (isCustomCourse && !customCourseName.trim()) {
+      setError('Please write a custom course name.');
+      return;
+    }
+    if (!isCustomCourse && !courseId) {
+      setError('Please select a course or write a custom course name.');
       return;
     }
     if (!dueDate) {
@@ -78,19 +92,22 @@ export function TaskModal({
       return;
     }
 
-    onSave({
-      id: initialTask?.id,
-      title: trimmed,
-      courseId,
-      type,
-      dueDate,
-      priority,
-      weight: parsedWeight,
-      completed: initialTask?.completed ?? false,
-      reminderEnabled,
-      notes: notes.trim() || undefined,
-      googleEventId: initialTask?.googleEventId,
-    });
+    onSave(
+      {
+        id: initialTask?.id,
+        title: trimmed,
+        courseId: isCustomCourse ? '' : courseId,
+        type,
+        dueDate,
+        priority,
+        weight: parsedWeight,
+        completed: initialTask?.completed ?? false,
+        reminderEnabled,
+        notes: notes.trim() || undefined,
+        googleEventId: initialTask?.googleEventId,
+      },
+      isCustomCourse ? customCourseName.trim() : undefined
+    );
   };
 
   return (
@@ -140,21 +157,35 @@ export function TaskModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label htmlFor="task-course" className="block text-xs font-medium text-slate-700 mb-1.5">
-                Course
+                {courses.length === 0 ? 'Course Name' : 'Course'}
               </label>
-              <select
-                id="task-course"
-                value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
-                className="w-full h-11 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
-              >
-                {courses.length === 0 && <option value="">Add a course first</option>}
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} — {c.title}
-                  </option>
-                ))}
-              </select>
+              {courses.length > 0 && (
+                <select
+                  id="task-course"
+                  value={courseId}
+                  onChange={(e) => setCourseId(e.target.value)}
+                  className="w-full h-11 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                >
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title} {c.code ? `(${c.code})` : ''}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_COURSE_VALUE}>+ Write custom course name...</option>
+                </select>
+              )}
+              {isCustomCourse && (
+                <input
+                  id={courses.length === 0 ? 'task-course' : 'task-custom-course'}
+                  type="text"
+                  value={customCourseName}
+                  onChange={(e) => setCustomCourseName(e.target.value)}
+                  placeholder="Write custom course name"
+                  className={`w-full h-11 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 ${
+                    courses.length > 0 ? 'mt-2' : ''
+                  }`}
+                />
+              )}
             </div>
 
             <div>

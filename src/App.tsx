@@ -4,7 +4,9 @@ import {
   BookOpen,
   Calendar as CalendarIcon,
   CheckSquare,
+  Download,
   LayoutDashboard,
+  MoreVertical,
   Plus,
   RefreshCw,
   X,
@@ -14,12 +16,12 @@ import type {
   AcademicTask,
   ActiveTab,
   Course,
+  CourseColor,
   GoogleCalendarEvent,
   GoogleCalendarMeta,
   NotificationPrefs,
   PushAlert,
 } from './types/academic';
-import { createSeedData } from './data/seed';
 import {
   addDays,
   evaluateDueAlerts,
@@ -52,12 +54,26 @@ import { CourseModal } from './components/CourseModal';
 import { SyncAlertsModal } from './components/SyncAlertsModal';
 import { ConfirmModal } from './components/ConfirmModal';
 
-const STORAGE_KEY = 'flow_academic_state_v1';
+const STORAGE_KEY = 'flow_academic_state_v2';
+const COURSE_COLORS: CourseColor[] = ['blue', 'emerald', 'amber', 'rose', 'violet', 'cyan'];
 
 interface PersistedState {
   courses: Course[];
   tasks: AcademicTask[];
   notificationPrefs: NotificationPrefs;
+}
+
+function createEmptyState(): PersistedState {
+  return {
+    courses: [],
+    tasks: [],
+    notificationPrefs: {
+      enabled: true,
+      examsAndProjectsOnly: true,
+      leadHours: 48,
+      dismissedAlertIds: [],
+    },
+  };
 }
 
 function loadInitialState(): PersistedState {
@@ -74,9 +90,9 @@ function loadInitialState(): PersistedState {
       }
     }
   } catch {
-    // Fallback to deterministic seed data
+    // Fallback to clean empty state
   }
-  return createSeedData();
+  return createEmptyState();
 }
 
 interface ConfirmDialogState {
@@ -103,6 +119,10 @@ export default function App() {
     initial.notificationPrefs
   );
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+
+  // Three-dot menu popover
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement | null>(null);
 
   // Modals
   const [taskModalOpen, setTaskModalOpen] = useState(false);
@@ -142,6 +162,25 @@ export default function App() {
     const t = window.setTimeout(() => setFeedbackMessage(null), 4000);
     return () => window.clearTimeout(t);
   }, [feedbackMessage]);
+
+  // Close three-dot menu on outside click or Escape
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClick);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClick);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [menuOpen]);
 
   // Persist academic data locally (never tokens)
   useEffect(() => {
@@ -266,7 +305,7 @@ export default function App() {
       description: isUpdate
         ? `Update "${task.title}" on "${selectedCalendarName}" with its latest date, notes, and reminder settings?`
         : `Add "${task.title}" to "${selectedCalendarName}" with automatic reminders?`,
-      items: [`${course?.code ?? 'Course'} — ${task.title}`],
+      items: [`${course?.title ?? 'Course'} — ${task.title}`],
       confirmLabel: isUpdate ? 'Update Event' : 'Push to Calendar',
       tone: 'primary',
       action: async () => {
@@ -298,7 +337,7 @@ export default function App() {
     setConfirmState({
       title: `Push ${unsynced.length} Pending Deadlines to Google Calendar?`,
       description: `This will create ${unsynced.length} new event(s) in "${selectedCalendarName}" with popup reminders.`,
-      items: unsynced.map((t) => `${courseMap.get(t.courseId)?.code ?? 'Course'} — ${t.title}`),
+      items: unsynced.map((t) => `${courseMap.get(t.courseId)?.title ?? 'Course'} — ${t.title}`),
       confirmLabel: `Push ${unsynced.length} Event${unsynced.length === 1 ? '' : 's'}`,
       tone: 'primary',
       action: async () => {
@@ -323,14 +362,59 @@ export default function App() {
     });
   };
 
-  // Task CRUD
-  const handleSaveTask = (data: Omit<AcademicTask, 'id'> & { id?: string }) => {
-    if (data.id) {
-      setTasks((prev) => prev.map((t) => (t.id === data.id ? { ...t, ...data, id: data.id } : t)));
+  // Task CRUD (supports writing a custom course name directly inline)
+  const handleSaveTask = (
+    data: Omit<AcademicTask, 'id'> & { id?: string },
+    customCourseName?: string
+  ) => {
+    let resolvedCourseId = data.courseId;
+
+    if (customCourseName) {
+      const normalized = customCourseName.trim();
+      const existing = courses.find(
+        (c) =>
+          c.title.toLowerCase() === normalized.toLowerCase() ||
+          c.code.toLowerCase() === normalized.toLowerCase()
+      );
+      if (existing) {
+        resolvedCourseId = existing.id;
+      } else {
+        const newCourseId = `course-${Date.now()}`;
+        const code = normalized
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join('')
+          .slice(0, 4)
+          .toUpperCase();
+        const newCourse: Course = {
+          id: newCourseId,
+          code: code || 'CRS',
+          title: normalized,
+          instructor: 'TBA',
+          credits: 3,
+          color: COURSE_COLORS[courses.length % COURSE_COLORS.length],
+          meeting: {
+            days: [],
+            startTime: '09:00',
+            endTime: '10:00',
+            location: 'Room TBA',
+          },
+        };
+        setCourses((prev) => [...prev, newCourse]);
+        resolvedCourseId = newCourseId;
+      }
+    }
+
+    const nextTaskData = { ...data, courseId: resolvedCourseId };
+
+    if (nextTaskData.id) {
+      setTasks((prev) =>
+        prev.map((t) => (t.id === nextTaskData.id ? { ...t, ...nextTaskData, id: nextTaskData.id } : t))
+      );
       showFeedback('Deadline updated.');
     } else {
       const id = `task-${Date.now()}`;
-      setTasks((prev) => [{ ...data, id }, ...prev]);
+      setTasks((prev) => [{ ...nextTaskData, id }, ...prev]);
       showFeedback('Deadline added.');
     }
     setTaskModalOpen(false);
@@ -382,7 +466,7 @@ export default function App() {
   const requestDeleteCourse = (course: Course) => {
     const linkedCount = tasks.filter((t) => t.courseId === course.id).length;
     setConfirmState({
-      title: `Delete ${course.code}?`,
+      title: `Delete ${course.title}?`,
       description:
         linkedCount > 0
           ? `Deleting "${course.title}" will also remove ${linkedCount} linked assignment(s)/exam(s).`
@@ -392,7 +476,7 @@ export default function App() {
       action: () => {
         setCourses((prev) => prev.filter((c) => c.id !== course.id));
         setTasks((prev) => prev.filter((t) => t.courseId !== course.id));
-        showFeedback(`${course.code} removed.`);
+        showFeedback(`${course.title} removed.`);
       },
     });
   };
@@ -450,18 +534,18 @@ export default function App() {
 
   const requestResetData = () => {
     setConfirmState({
-      title: 'Reset to Sample Semester?',
-      description: 'This replaces your current local courses and deadlines with the default sample schedule.',
-      confirmLabel: 'Reset Data',
+      title: 'Clear All Local Data?',
+      description: 'This removes all courses and deadlines saved in this browser.',
+      confirmLabel: 'Clear All',
       tone: 'danger',
       action: () => {
-        const fresh = createSeedData();
-        setCourses(fresh.courses);
-        setTasks(fresh.tasks);
-        setNotificationPrefs(fresh.notificationPrefs);
+        const empty = createEmptyState();
+        setCourses(empty.courses);
+        setTasks(empty.tasks);
+        setNotificationPrefs(empty.notificationPrefs);
         notifiedIdsRef.current.clear();
         setSyncModalOpen(false);
-        showFeedback('Restored sample semester data.');
+        showFeedback('All local courses and deadlines cleared.');
       },
     });
   };
@@ -486,7 +570,13 @@ export default function App() {
     setTaskModalOpen(true);
   };
 
+  const openNewCourse = () => {
+    setEditingCourse(null);
+    setCourseModalOpen(true);
+  };
+
   const openSyncModal = (section: 'google' | 'alerts') => {
+    setMenuOpen(false);
     setSyncModalSection(section);
     setSyncModalOpen(true);
   };
@@ -533,41 +623,11 @@ export default function App() {
             );
           })}
         </nav>
-
-        <div className="p-3 border-t border-slate-100 space-y-1.5">
-          <button
-            type="button"
-            onClick={() => openSyncModal('google')}
-            className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-xs font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-lg transition-colors whitespace-nowrap"
-          >
-            <span className="inline-flex items-center gap-2 truncate">
-              <RefreshCw className="w-3.5 h-3.5 shrink-0 text-blue-600" aria-hidden="true" />
-              Google Calendar
-            </span>
-            <span className={`text-[11px] ${googleConnected ? 'text-emerald-700' : 'text-slate-500'}`}>
-              {googleConnected ? 'On' : 'Off'}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => openSyncModal('alerts')}
-            className="w-full min-h-[40px] px-3 py-2 flex items-center justify-between gap-2 text-xs font-medium text-slate-700 hover:bg-slate-50 rounded-lg transition-colors whitespace-nowrap"
-          >
-            <span className="inline-flex items-center gap-2 truncate">
-              <Bell className="w-3.5 h-3.5 shrink-0 text-slate-500" aria-hidden="true" />
-              Push Alerts
-            </span>
-            <span className="text-[11px] font-mono tabular-nums text-slate-500">
-              {notificationPrefs.enabled ? `${notificationPrefs.leadHours}h` : 'Off'}
-            </span>
-          </button>
-        </div>
       </aside>
 
       {/* Main Content Shell */}
       <div className="flex-1 flex flex-col lg:pl-60 min-w-0">
-        {/* Compact Sticky Top Bar (48px mobile / 56px desktop — keeps mobile sticky cap < 15%) */}
+        {/* Compact Sticky Top Bar */}
         <header className="sticky top-0 z-20 h-12 lg:h-14 bg-white/95 backdrop-blur-sm border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="min-w-0 flex items-center gap-2">
             <span className="lg:hidden text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
@@ -581,15 +641,6 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => openSyncModal('google')}
-              aria-label="Open calendar sync and push alerts"
-              className="lg:hidden min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 transition-colors"
-            >
-              <Bell className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
               onClick={() => openNewTask()}
               aria-label="New Deadline"
               className="min-h-[38px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
@@ -598,6 +649,86 @@ export default function App() {
               <span className="sm:hidden">Add</span>
               <span className="hidden sm:inline">New Deadline</span>
             </button>
+
+            {/* Three-Dot More Options Menu */}
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((prev) => !prev)}
+                aria-label="More options"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+              >
+                <MoreVertical className="w-5 h-5" />
+              </button>
+
+              {menuOpen && (
+                <div
+                  role="menu"
+                  aria-label="More options menu"
+                  className="absolute right-0 mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-40"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => openSyncModal('google')}
+                    className="w-full min-h-[42px] px-3.5 py-2 flex items-center justify-between gap-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <RefreshCw className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
+                      <span>Google Calendar Sync</span>
+                    </span>
+                    <span className={`text-xs ${googleConnected ? 'text-emerald-700 font-medium' : 'text-slate-400'}`}>
+                      {googleConnected ? 'On' : 'Off'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => openSyncModal('alerts')}
+                    className="w-full min-h-[42px] px-3.5 py-2 flex items-center justify-between gap-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2.5">
+                      <Bell className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                      <span>Push Alerts</span>
+                    </span>
+                    <span className="text-xs font-mono tabular-nums text-slate-400">
+                      {notificationPrefs.enabled ? `${notificationPrefs.leadHours}h` : 'Off'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      handleDownloadIcs();
+                    }}
+                    className="w-full min-h-[42px] px-3.5 py-2 flex items-center gap-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    <Download className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                    <span>Export Schedule (.ics)</span>
+                  </button>
+
+                  <div className="my-1 border-t border-slate-100" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openNewCourse();
+                    }}
+                    className="w-full min-h-[42px] px-3.5 py-2 flex items-center gap-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                  >
+                    <BookOpen className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                    <span>Add Custom Course</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -673,17 +804,13 @@ export default function App() {
             <OverviewView
               courses={courses}
               tasks={tasks}
-              notificationPrefs={notificationPrefs}
-              browserPermission={browserPermission}
-              googleConnected={googleConnected}
               onToggleComplete={handleToggleComplete}
               onEditTask={(t) => {
                 setEditingTask(t);
                 setTaskModalOpen(true);
               }}
               onNewTask={() => openNewTask()}
-              onSyncTask={requestSyncSingleTask}
-              onOpenSyncModal={openSyncModal}
+              onAddCourse={openNewCourse}
               onNavigateTab={(tab) => setActiveTab(tab)}
             />
           )}
@@ -701,7 +828,6 @@ export default function App() {
               onToggleComplete={handleToggleComplete}
               onDeleteTask={requestDeleteTask}
               onSyncTask={requestSyncSingleTask}
-              onBulkSyncPending={requestBulkPushPending}
             />
           )}
 
@@ -710,16 +836,11 @@ export default function App() {
               courses={courses}
               tasks={tasks}
               googleEvents={googleEvents}
-              googleConnected={googleConnected}
-              googleBusy={googleBusy}
               onEditTask={(t) => {
                 setEditingTask(t);
                 setTaskModalOpen(true);
               }}
               onAddTaskOnDate={(dateKey) => openNewTask(dateKey)}
-              onOpenGoogleSync={() => openSyncModal('google')}
-              onRefreshGoogle={() => pullGoogleEvents()}
-              onDownloadIcs={handleDownloadIcs}
             />
           )}
 
@@ -727,10 +848,7 @@ export default function App() {
             <CoursesView
               courses={courses}
               tasks={tasks}
-              onAddCourse={() => {
-                setEditingCourse(null);
-                setCourseModalOpen(true);
-              }}
+              onAddCourse={openNewCourse}
               onEditCourse={(c) => {
                 setEditingCourse(c);
                 setCourseModalOpen(true);
@@ -741,7 +859,7 @@ export default function App() {
         </main>
       </div>
 
-      {/* Mobile Fixed Bottom Tab Bar (56px height; 48+56=104px -> 12.3% of 844px mobile viewport) */}
+      {/* Mobile Fixed Bottom Tab Bar */}
       <nav
         aria-label="Mobile navigation"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-30 h-14 bg-white/95 backdrop-blur-md border-t border-slate-200 grid grid-cols-4"

@@ -365,16 +365,16 @@ export function SyncAlertsModal({
 
               <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-slate-900">Reset Sample Semester</p>
-                  <p className="text-xs text-slate-500">Restore default courses and upcoming demo deadlines.</p>
+                  <p className="text-sm font-medium text-slate-900">Clear Local Data</p>
+                  <p className="text-xs text-slate-500">Remove all saved courses and deadlines from this browser.</p>
                 </div>
                 <button
                   type="button"
                   onClick={onRequestResetData}
-                  className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors whitespace-nowrap shrink-0"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  Reset Data
+                  Clear All
                 </button>
               </div>
             </div>

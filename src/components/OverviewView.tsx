@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Bell, Calendar, Check, Plus, Upload } from 'lucide-react';
-import type { AcademicTask, Course, NotificationPrefs, TaskType, Weekday } from '../types/academic';
-import type { BrowserNotificationPermission } from '../services/notifications';
+import { Check, Plus } from 'lucide-react';
+import type { AcademicTask, Course, TaskType, Weekday } from '../types/academic';
 import {
   capitalize,
   computeDashboardMetrics,
@@ -19,28 +18,20 @@ import {
 interface OverviewViewProps {
   courses: Course[];
   tasks: AcademicTask[];
-  notificationPrefs: NotificationPrefs;
-  browserPermission: BrowserNotificationPermission;
-  googleConnected: boolean;
   onToggleComplete: (id: string) => void;
   onEditTask: (task: AcademicTask) => void;
   onNewTask: () => void;
-  onSyncTask: (task: AcademicTask) => void;
-  onOpenSyncModal: (section: 'google' | 'alerts') => void;
+  onAddCourse: () => void;
   onNavigateTab: (tab: 'tasks' | 'calendar' | 'courses') => void;
 }
 
 export function OverviewView({
   courses,
   tasks,
-  notificationPrefs,
-  browserPermission,
-  googleConnected,
   onToggleComplete,
   onEditTask,
   onNewTask,
-  onSyncTask,
-  onOpenSyncModal,
+  onAddCourse,
   onNavigateTab,
 }: OverviewViewProps) {
   const [queueFilter, setQueueFilter] = useState<'all' | TaskType>('all');
@@ -79,7 +70,7 @@ export function OverviewView({
                       nextMilestoneCourse ? COURSE_SWATCH[nextMilestoneCourse.color] : 'bg-blue-600'
                     }`}
                   />
-                  {nextMilestoneCourse?.code ?? 'Course'}
+                  {nextMilestoneCourse?.title ?? 'Course'}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{capitalize(nextMilestone.type)}</span>
@@ -119,42 +110,41 @@ export function OverviewView({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onSyncTask(nextMilestone)}
-                  className="min-h-[44px] sm:min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Upload className="w-3.5 h-3.5" />
-                  {nextMilestone.googleEventId ? 'Update Cal' : 'Push to Cal'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onToggleComplete(nextMilestone.id)}
-                  className="min-h-[44px] sm:min-h-[40px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Check className="w-3.5 h-3.5" />
-                  Mark Done
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => onToggleComplete(nextMilestone.id)}
+                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Check className="w-3.5 h-3.5" />
+                Mark Done
+              </button>
             </div>
           </div>
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">All caught up for now</h2>
+              <h2 className="text-lg font-semibold text-slate-900">Start your semester dashboard</h2>
               <p className="text-sm text-slate-600 mt-0.5">
-                No pending exams, projects, or assignments. Add your next deadline to keep your semester on track.
+                Add your own custom courses or create your first assignment or exam deadline to begin tracking.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={onNewTask}
-              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              Add Deadline
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={onAddCourse}
+                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              >
+                Add Course
+              </button>
+              <button
+                type="button"
+                onClick={onNewTask}
+                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                Add Deadline
+              </button>
+            </div>
           </div>
         )}
       </section>
@@ -255,7 +245,7 @@ export function OverviewView({
 
           {visibleDeadlines.length === 0 ? (
             <div className="px-5 py-10 text-center">
-              <p className="text-sm text-slate-600">No pending items match this filter.</p>
+              <p className="text-sm text-slate-600">No upcoming deadlines yet.</p>
               <button
                 type="button"
                 onClick={onNewTask}
@@ -300,7 +290,7 @@ export function OverviewView({
                               course ? COURSE_SWATCH[course.color] : 'bg-slate-400'
                             }`}
                           />
-                          {course?.code ?? 'Course'}
+                          {course?.title ?? 'Course'}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>{capitalize(task.type)}</span>
@@ -342,20 +332,31 @@ export function OverviewView({
           )}
         </section>
 
-        {/* Right: Class Schedule & Alerts/Sync Summary */}
-        <div className="lg:col-span-5 space-y-6">
-          <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
-              <h3 className="text-base font-semibold text-slate-900">Class Schedule</h3>
+        {/* Right: Class Schedule */}
+        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+            <h3 className="text-base font-semibold text-slate-900">Class Schedule</h3>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('calendar')}
+              className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+            >
+              Open calendar
+            </button>
+          </div>
+
+          {courses.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <p className="text-sm text-slate-600">No courses added yet.</p>
               <button
                 type="button"
-                onClick={() => onNavigateTab('calendar')}
-                className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                onClick={onAddCourse}
+                className="mt-3 min-h-[40px] px-4 py-2 text-xs font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
               >
-                Open calendar
+                Add Custom Course
               </button>
             </div>
-
+          ) : (
             <div className="divide-y divide-slate-100">
               <div className="px-5 py-3.5">
                 <div className="text-xs font-medium text-slate-500 mb-2.5">
@@ -373,7 +374,7 @@ export function OverviewView({
                           />
                           <div className="min-w-0">
                             <div className="text-sm font-medium text-slate-900 truncate">
-                              {course.code} — {course.title}
+                              {course.title}
                             </div>
                             <div className="text-xs text-slate-500 truncate">
                               {course.meeting.location} · {course.instructor}
@@ -394,7 +395,7 @@ export function OverviewView({
                   {nextClassDay ? nextClassDay.label : 'Upcoming Classes'}
                 </div>
                 {!nextClassDay ? (
-                  <p className="text-sm text-slate-500">Add a course schedule to see upcoming lectures.</p>
+                  <p className="text-sm text-slate-500">No upcoming class times set.</p>
                 ) : (
                   <ul className="space-y-2.5">
                     {nextClassDay.courses.map((course) => (
@@ -405,7 +406,7 @@ export function OverviewView({
                           />
                           <div className="min-w-0">
                             <div className="text-sm font-medium text-slate-900 truncate">
-                              {course.code} — {course.title}
+                              {course.title}
                             </div>
                             <div className="text-xs text-slate-500 truncate">
                               {course.meeting.location}
@@ -421,50 +422,8 @@ export function OverviewView({
                 )}
               </div>
             </div>
-          </section>
-
-          <section className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100">
-            <div className="px-5 py-4 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-slate-900">Push Alerts</div>
-                <div className="text-xs text-slate-500 mt-0.5">
-                  {notificationPrefs.enabled
-                    ? `${notificationPrefs.leadHours}h lead time · ${
-                        browserPermission === 'granted' ? 'Browser & in-app' : 'In-app active'
-                      }`
-                    : 'Reminders paused'}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onOpenSyncModal('alerts')}
-                className="min-h-[40px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
-              >
-                <Bell className="w-3.5 h-3.5" />
-                Configure
-              </button>
-            </div>
-
-            <div className="px-5 py-4 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-sm font-semibold text-slate-900">Google Calendar</div>
-                <div className="text-xs text-slate-500 mt-0.5">
-                  {googleConnected
-                    ? 'Connected · Ready to pull & push events'
-                    : 'Connect to sync exams & classes'}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onOpenSyncModal('google')}
-                className="min-h-[40px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors whitespace-nowrap shrink-0"
-              >
-                <Calendar className="w-3.5 h-3.5" />
-                {googleConnected ? 'Manage Sync' : 'Connect'}
-              </button>
-            </div>
-          </section>
-        </div>
+          )}
+        </section>
       </div>
     </div>
   );
