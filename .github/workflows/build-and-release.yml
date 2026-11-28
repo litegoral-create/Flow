@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Optional release tag (e.g. v1.0.0) to publish a GitHub Release"
+        description: "Release version tag (defaults to v1.0.0)"
         required: false
-        default: ""
+        default: "v1.0.0"
   push:
     branches: [main, master]
     tags:
@@ -17,8 +17,12 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: build-and-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
+  build-and-release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -38,11 +42,15 @@ jobs:
       - name: Type check
         run: npm run lint
 
-      - name: Build production bundle
+      - name: Build portable production bundle
+        env:
+          VITE_BASE_PATH: "./"
         run: npm run build
 
-      - name: Package dist archive
-        run: zip -r flow-academic-dist.zip dist
+      - name: Package release archive
+        run: |
+          cd dist
+          zip -r ../flow-academic-dist.zip .
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -50,11 +58,27 @@ jobs:
           name: flow-academic-dist
           path: flow-academic-dist.zip
 
+      - name: Resolve release version tag
+        id: release_meta
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.release_tag }}" ]; then
+            TAG="${{ github.event.inputs.release_tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            PKG_VER=$(node -p "require('./package.json').version || '1.0.0'")
+            TAG="v${PKG_VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
-          name: Release ${{ github.event.inputs.release_tag || github.ref_name }}
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          name: Flow Academic ${{ steps.release_meta.outputs.tag }}
           files: flow-academic-dist.zip
           generate_release_notes: true
+          make_latest: true
