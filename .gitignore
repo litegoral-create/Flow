@@ -1,8 +1,11 @@
 node_modules/
 build/
 dist/
+android/
 coverage/
 .DS_Store
 *.log
+*.apk
+*.zip
 .env*
 !.env.example
