@@ -9,6 +9,7 @@ import {
   MoreVertical,
   Plus,
   RefreshCw,
+  StickyNote,
   X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
@@ -30,6 +31,7 @@ import {
 import {
   getAccessToken,
   initGoogleAuth,
+  resolveGoogleRedirectResult,
   signInWithGoogleCalendar,
   signOutGoogle,
 } from './services/googleAuth';
@@ -45,16 +47,19 @@ import {
   triggerBrowserNotification,
   type BrowserNotificationPermission,
 } from './services/notifications';
+import type { NotesStoreState } from './types/notes';
 import { OverviewView } from './components/OverviewView';
 import { TasksView } from './components/TasksView';
 import { CalendarView } from './components/CalendarView';
 import { CoursesView } from './components/CoursesView';
+import { NotesView } from './components/NotesView';
 import { TaskModal } from './components/TaskModal';
 import { CourseModal } from './components/CourseModal';
 import { SyncAlertsModal } from './components/SyncAlertsModal';
 import { ConfirmModal } from './components/ConfirmModal';
 
 const STORAGE_KEY = 'flow_academic_state_v2';
+const NOTES_STORAGE_KEY = 'flow_academic_notes_v1';
 const COURSE_COLORS: CourseColor[] = ['blue', 'emerald', 'amber', 'rose', 'violet', 'cyan'];
 
 interface PersistedState {
@@ -104,17 +109,47 @@ interface ConfirmDialogState {
   action: () => Promise<void> | void;
 }
 
+function createEmptyNotesState(): NotesStoreState {
+  return {
+    notes: [],
+    folders: [],
+    autoSortChecked: true,
+  };
+}
+
+function loadInitialNotesState(): NotesStoreState {
+  try {
+    const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<NotesStoreState>;
+      if (Array.isArray(parsed.notes) && Array.isArray(parsed.folders)) {
+        return {
+          notes: parsed.notes,
+          folders: parsed.folders,
+          autoSortChecked: parsed.autoSortChecked ?? true,
+        };
+      }
+    }
+  } catch {
+    // Fallback to empty notes state
+  }
+  return createEmptyNotesState();
+}
+
 const NAV_ITEMS: Array<{ id: ActiveTab; label: string; mobileLabel: string; icon: typeof LayoutDashboard }> = [
   { id: 'overview', label: 'Overview', mobileLabel: 'Overview', icon: LayoutDashboard },
   { id: 'tasks', label: 'Assignments', mobileLabel: 'Tasks', icon: CheckSquare },
   { id: 'calendar', label: 'Calendar', mobileLabel: 'Calendar', icon: CalendarIcon },
+  { id: 'notes', label: 'Notes', mobileLabel: 'Notes', icon: StickyNote },
   { id: 'courses', label: 'Courses', mobileLabel: 'Courses', icon: BookOpen },
 ];
 
 export default function App() {
   const initial = useMemo(() => loadInitialState(), []);
+  const initialNotes = useMemo(() => loadInitialNotesState(), []);
   const [courses, setCourses] = useState<Course[]>(initial.courses);
   const [tasks, setTasks] = useState<AcademicTask[]>(initial.tasks);
+  const [notesState, setNotesState] = useState<NotesStoreState>(initialNotes);
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(
     initial.notificationPrefs
   );
@@ -192,7 +227,16 @@ export default function App() {
     }
   }, [courses, tasks, notificationPrefs]);
 
-  // Initialize Firebase Auth listener for Google Calendar
+  // Persist notes locally
+  useEffect(() => {
+    try {
+      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(notesState));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [notesState]);
+
+  // Initialize Firebase Auth listener & resolve any pending redirect login (Android APK / mobile browser)
   useEffect(() => {
     const unsubscribe = initGoogleAuth(
       (user) => {
@@ -206,8 +250,48 @@ export default function App() {
         setGoogleEvents([]);
       }
     );
-    return () => unsubscribe();
-  }, []);
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const redirectResult = await resolveGoogleRedirectResult();
+        if (cancelled || !redirectResult) return;
+        setGoogleBusy(true);
+        setGoogleError(null);
+        setGoogleUser(redirectResult.user);
+        setGoogleConnected(true);
+        const list = await listGoogleCalendars(redirectResult.accessToken);
+        if (cancelled) return;
+        setCalendars(list);
+        const primary = list.find((c) => c.primary)?.id ?? list[0]?.id ?? 'primary';
+        setSelectedCalendarId(primary);
+        const now = new Date();
+        const events = await fetchGoogleCalendarEvents(
+          redirectResult.accessToken,
+          primary,
+          addDays(now, -30),
+          addDays(now, 90)
+        );
+        if (cancelled) return;
+        setGoogleEvents(events);
+        setLastSyncedLabel(
+          new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+        );
+        showFeedback('Connected to Google Calendar.');
+      } catch (err: unknown) {
+        if (!cancelled) {
+          setGoogleError(err instanceof Error ? err.message : 'Google sign-in failed.');
+        }
+      } finally {
+        if (!cancelled) setGoogleBusy(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [showFeedback]);
 
   // Push notification evaluation loop
   useEffect(() => {
@@ -262,7 +346,10 @@ export default function App() {
     setGoogleBusy(true);
     setGoogleError(null);
     try {
-      const { user, accessToken } = await signInWithGoogleCalendar();
+      const result = await signInWithGoogleCalendar();
+      // When signInWithRedirect starts (Android APK or popup-blocked mobile browser), page navigates away
+      if (!result) return;
+      const { user, accessToken } = result;
       setGoogleUser(user);
       setGoogleConnected(true);
       const list = await listGoogleCalendars(accessToken);
@@ -535,7 +622,7 @@ export default function App() {
   const requestResetData = () => {
     setConfirmState({
       title: 'Clear All Local Data?',
-      description: 'This removes all courses and deadlines saved in this browser.',
+      description: 'This removes all courses, deadlines, and notes saved on this device.',
       confirmLabel: 'Clear All',
       tone: 'danger',
       action: () => {
@@ -543,9 +630,10 @@ export default function App() {
         setCourses(empty.courses);
         setTasks(empty.tasks);
         setNotificationPrefs(empty.notificationPrefs);
+        setNotesState(createEmptyNotesState());
         notifiedIdsRef.current.clear();
         setSyncModalOpen(false);
-        showFeedback('All local courses and deadlines cleared.');
+        showFeedback('All local courses, deadlines, and notes cleared.');
       },
     });
   };
@@ -588,6 +676,8 @@ export default function App() {
       ? 'Assignments & Deadlines'
       : activeTab === 'calendar'
       ? 'Semester Calendar'
+      : activeTab === 'notes'
+      ? 'Notes'
       : 'Course Schedule';
 
   const unsyncedPendingCount = tasks.filter((t) => !t.completed && !t.googleEventId).length;
@@ -846,6 +936,25 @@ export default function App() {
             />
           )}
 
+          {activeTab === 'notes' && (
+            <NotesView
+              notes={notesState.notes}
+              folders={notesState.folders}
+              courses={courses}
+              autoSortChecked={notesState.autoSortChecked}
+              onChangeNotes={(updater) =>
+                setNotesState((prev) => ({ ...prev, notes: updater(prev.notes) }))
+              }
+              onChangeFolders={(updater) =>
+                setNotesState((prev) => ({ ...prev, folders: updater(prev.folders) }))
+              }
+              onToggleAutoSortChecked={() =>
+                setNotesState((prev) => ({ ...prev, autoSortChecked: !prev.autoSortChecked }))
+              }
+              onShowFeedback={showFeedback}
+            />
+          )}
+
           {activeTab === 'courses' && (
             <CoursesView
               courses={courses}
@@ -866,7 +975,7 @@ export default function App() {
         aria-label="Mobile navigation"
         className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-[var(--sab)] pl-[var(--sal)] pr-[var(--sar)]"
       >
-        <div className="h-14 grid grid-cols-4">
+        <div className="h-14 grid grid-cols-5">
           {NAV_ITEMS.map(({ id, mobileLabel, icon: Icon }) => {
             const active = activeTab === id;
             return (

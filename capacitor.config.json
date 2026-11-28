@@ -2,8 +2,16 @@
   "appId": "com.flowacademic.app",
   "appName": "Flow Academic",
   "webDir": "dist",
+  "overrideUserAgent": "Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36",
   "server": {
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "allowNavigation": [
+      "gen-lang-client-0492804706.firebaseapp.com",
+      "accounts.google.com",
+      "*.google.com",
+      "*.gstatic.com",
+      "*.googleapis.com"
+    ]
   },
   "plugins": {
     "SystemBars": {

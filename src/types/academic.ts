@@ -90,4 +90,4 @@ export interface CalendarAgendaItem {
   googleEvent?: GoogleCalendarEvent;
 }
 
-export type ActiveTab = 'overview' | 'tasks' | 'calendar' | 'courses';
+export type ActiveTab = 'overview' | 'tasks' | 'calendar' | 'notes' | 'courses';
