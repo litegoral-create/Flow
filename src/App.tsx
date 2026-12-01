@@ -4,27 +4,29 @@ import {
   BookOpen,
   Calendar as CalendarIcon,
   CheckSquare,
-  Download,
+  ChevronLeft,
+  Dumbbell,
   LayoutDashboard,
-  MoreVertical,
+  LayoutGrid,
   Plus,
-  RefreshCw,
+  ShoppingCart,
   StickyNote,
   X,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import type {
   AcademicTask,
-  ActiveTab,
   Course,
   CourseColor,
   GoogleCalendarEvent,
   GoogleCalendarMeta,
   NotificationPrefs,
   PushAlert,
+  TaskType,
 } from './types/academic';
 import {
   addDays,
+  computeDashboardMetrics,
   evaluateDueAlerts,
   generateICSExport,
 } from './utils/academic';
@@ -48,18 +50,33 @@ import {
   type BrowserNotificationPermission,
 } from './services/notifications';
 import type { NotesStoreState } from './types/notes';
+import type { LifestyleState } from './types/lifestyle';
+import {
+  computeGrocerySummary,
+  computeGymWeekStats,
+  createEmptyLifestyleState,
+  getIsoWeekKey,
+} from './utils/lifestyle';
+import { createSuggestedScheduleTasks } from './utils/timeline';
+import { TodayTimelineView } from './components/TodayTimelineView';
+import { WindowsDrawer, type WorkspaceWindow } from './components/WindowsDrawer';
 import { OverviewView } from './components/OverviewView';
 import { TasksView } from './components/TasksView';
 import { CalendarView } from './components/CalendarView';
 import { CoursesView } from './components/CoursesView';
 import { NotesView } from './components/NotesView';
+import { GroceryView } from './components/GroceryView';
+import { GymView } from './components/GymView';
 import { TaskModal } from './components/TaskModal';
 import { CourseModal } from './components/CourseModal';
 import { SyncAlertsModal } from './components/SyncAlertsModal';
 import { ConfirmModal } from './components/ConfirmModal';
 
-const STORAGE_KEY = 'flow_academic_state_v2';
+const STORAGE_KEY = 'flow_academic_state_v3';
+const LEGACY_STORAGE_KEY = 'flow_academic_state_v2';
 const NOTES_STORAGE_KEY = 'flow_academic_notes_v1';
+const LIFESTYLE_STORAGE_KEY = 'flow_academic_lifestyle_v1';
+const THEME_STORAGE_KEY = 'flow_theme_v1';
 const COURSE_COLORS: CourseColor[] = ['blue', 'emerald', 'amber', 'rose', 'violet', 'cyan'];
 
 interface PersistedState {
@@ -68,10 +85,10 @@ interface PersistedState {
   notificationPrefs: NotificationPrefs;
 }
 
-function createEmptyState(): PersistedState {
+function createEmptyState(includeSuggested = false): PersistedState {
   return {
     courses: [],
-    tasks: [],
+    tasks: includeSuggested ? createSuggestedScheduleTasks(new Date()) : [],
     notificationPrefs: {
       enabled: true,
       examsAndProjectsOnly: true,
@@ -83,21 +100,26 @@ function createEmptyState(): PersistedState {
 
 function loadInitialState(): PersistedState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
       if (Array.isArray(parsed.courses) && Array.isArray(parsed.tasks) && parsed.notificationPrefs) {
         return {
           courses: parsed.courses,
-          tasks: parsed.tasks,
+          tasks:
+            parsed.tasks.length > 0
+              ? parsed.tasks
+              : localStorage.getItem(STORAGE_KEY)
+              ? parsed.tasks
+              : createSuggestedScheduleTasks(new Date()),
           notificationPrefs: parsed.notificationPrefs,
         };
       }
     }
   } catch {
-    // Fallback to clean empty state
+    // Fallback to suggested schedule
   }
-  return createEmptyState();
+  return createEmptyState(true);
 }
 
 interface ConfirmDialogState {
@@ -136,28 +158,84 @@ function loadInitialNotesState(): NotesStoreState {
   return createEmptyNotesState();
 }
 
-const NAV_ITEMS: Array<{ id: ActiveTab; label: string; mobileLabel: string; icon: typeof LayoutDashboard }> = [
+function loadInitialLifestyleState(): LifestyleState {
+  try {
+    const raw = localStorage.getItem(LIFESTYLE_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<LifestyleState>;
+      const fallback = createEmptyLifestyleState();
+      if (Array.isArray(parsed.groceries) && parsed.gym?.routines) {
+        return {
+          groceries: parsed.groceries,
+          gym: {
+            routines: { ...fallback.gym.routines, ...parsed.gym.routines },
+            weeklyGoal: parsed.gym.weeklyGoal ?? fallback.gym.weeklyGoal,
+            completionsByWeek: parsed.gym.completionsByWeek ?? {},
+          },
+        };
+      }
+    }
+  } catch {
+    // Fallback to empty lifestyle state
+  }
+  return createEmptyLifestyleState();
+}
+
+type AcademicSubTab = 'overview' | 'tasks' | 'calendar' | 'courses';
+
+const ACADEMIC_SUB_TABS: Array<{
+  id: AcademicSubTab;
+  label: string;
+  mobileLabel: string;
+  icon: typeof LayoutDashboard;
+}> = [
   { id: 'overview', label: 'Overview', mobileLabel: 'Overview', icon: LayoutDashboard },
   { id: 'tasks', label: 'Assignments', mobileLabel: 'Tasks', icon: CheckSquare },
   { id: 'calendar', label: 'Calendar', mobileLabel: 'Calendar', icon: CalendarIcon },
-  { id: 'notes', label: 'Notes', mobileLabel: 'Notes', icon: StickyNote },
   { id: 'courses', label: 'Courses', mobileLabel: 'Courses', icon: BookOpen },
+];
+
+const WINDOW_SWITCHER_ITEMS: Array<{
+  id: Exclude<WorkspaceWindow, 'today'>;
+  label: string;
+  icon: typeof LayoutDashboard;
+}> = [
+  { id: 'academic', label: 'Academic', icon: BookOpen },
+  { id: 'notes', label: 'Notes', icon: StickyNote },
+  { id: 'grocery', label: 'Grocery', icon: ShoppingCart },
+  { id: 'gym', label: 'Gym', icon: Dumbbell },
 ];
 
 export default function App() {
   const initial = useMemo(() => loadInitialState(), []);
   const initialNotes = useMemo(() => loadInitialNotesState(), []);
+  const initialLifestyle = useMemo(() => loadInitialLifestyleState(), []);
   const [courses, setCourses] = useState<Course[]>(initial.courses);
   const [tasks, setTasks] = useState<AcademicTask[]>(initial.tasks);
   const [notesState, setNotesState] = useState<NotesStoreState>(initialNotes);
+  const [lifestyleState, setLifestyleState] = useState<LifestyleState>(initialLifestyle);
   const [notificationPrefs, setNotificationPrefs] = useState<NotificationPrefs>(
     initial.notificationPrefs
   );
-  const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const [activeWindow, setActiveWindow] = useState<WorkspaceWindow>('today');
+  const [academicTab, setAcademicTab] = useState<AcademicSubTab>('overview');
+  const [windowsDrawerOpen, setWindowsDrawerOpen] = useState(false);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    try {
+      return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
 
-  // Three-dot menu popover
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
 
   // Modals
   const [taskModalOpen, setTaskModalOpen] = useState(false);
@@ -198,25 +276,6 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [feedbackMessage]);
 
-  // Close three-dot menu on outside click or Escape
-  useEffect(() => {
-    if (!menuOpen) return;
-    const handleClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handleClick);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handleClick);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [menuOpen]);
-
   // Persist academic data locally (never tokens)
   useEffect(() => {
     try {
@@ -235,6 +294,15 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [notesState]);
+
+  // Persist grocery & gym data locally
+  useEffect(() => {
+    try {
+      localStorage.setItem(LIFESTYLE_STORAGE_KEY, JSON.stringify(lifestyleState));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [lifestyleState]);
 
   // Initialize Firebase Auth listener & resolve any pending redirect login (Android APK / mobile browser)
   useEffect(() => {
@@ -509,6 +577,27 @@ export default function App() {
     setDefaultTaskDate(undefined);
   };
 
+  const handleQuickAddTask = (
+    title: string,
+    dueDateIso: string,
+    type: TaskType,
+    categoryLabel?: string
+  ) => {
+    const newTask: AcademicTask = {
+      id: `task-${Date.now()}`,
+      courseId: '',
+      title,
+      type,
+      categoryLabel,
+      dueDate: dueDateIso,
+      priority: 'medium',
+      completed: false,
+      reminderEnabled: true,
+    };
+    setTasks((prev) => [newTask, ...prev]);
+    showFeedback('Task added.');
+  };
+
   const handleToggleComplete = (id: string) => {
     setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)));
   };
@@ -622,7 +711,7 @@ export default function App() {
   const requestResetData = () => {
     setConfirmState({
       title: 'Clear All Local Data?',
-      description: 'This removes all courses, deadlines, and notes saved on this device.',
+      description: 'This removes all courses, deadlines, notes, groceries, and gym routines saved on this device.',
       confirmLabel: 'Clear All',
       tone: 'danger',
       action: () => {
@@ -631,9 +720,10 @@ export default function App() {
         setTasks(empty.tasks);
         setNotificationPrefs(empty.notificationPrefs);
         setNotesState(createEmptyNotesState());
+        setLifestyleState(createEmptyLifestyleState());
         notifiedIdsRef.current.clear();
         setSyncModalOpen(false);
-        showFeedback('All local courses, deadlines, and notes cleared.');
+        showFeedback('All local data cleared.');
       },
     });
   };
@@ -664,168 +754,197 @@ export default function App() {
   };
 
   const openSyncModal = (section: 'google' | 'alerts') => {
-    setMenuOpen(false);
     setSyncModalSection(section);
     setSyncModalOpen(true);
   };
 
-  const pageTitle =
-    activeTab === 'overview'
-      ? 'Semester Overview'
-      : activeTab === 'tasks'
-      ? 'Assignments & Deadlines'
-      : activeTab === 'calendar'
-      ? 'Semester Calendar'
-      : activeTab === 'notes'
-      ? 'Notes'
-      : 'Course Schedule';
-
+  const now = new Date();
+  const weekKey = getIsoWeekKey(now);
+  const academicMetrics = useMemo(
+    () => computeDashboardMetrics(tasks, courses, now),
+    [tasks, courses]
+  );
+  const activeNotes = useMemo(
+    () => notesState.notes.filter((n) => !n.deletedAt),
+    [notesState.notes]
+  );
+  const notesPinnedCount = useMemo(
+    () => activeNotes.filter((n) => n.pinned).length,
+    [activeNotes]
+  );
   const unsyncedPendingCount = tasks.filter((t) => !t.completed && !t.googleEventId).length;
+  const grocerySummary = useMemo(
+    () => computeGrocerySummary(lifestyleState.groceries),
+    [lifestyleState.groceries]
+  );
+  const gymWeekStats = useMemo(
+    () => computeGymWeekStats(lifestyleState.gym, weekKey),
+    [lifestyleState.gym, weekKey]
+  );
+
+  const windowTitle =
+    activeWindow === 'today'
+      ? 'Flow'
+      : activeWindow === 'academic'
+      ? academicTab === 'overview'
+        ? 'Academic'
+        : academicTab === 'tasks'
+        ? 'Assignments'
+        : academicTab === 'calendar'
+        ? 'Calendar'
+        : 'Courses'
+      : activeWindow === 'notes'
+      ? 'Notes'
+      : activeWindow === 'grocery'
+      ? 'Grocery'
+      : 'Gym';
+
+  const showAcademicSidebar = activeWindow === 'academic';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col lg:flex-row">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-30">
-        <div className="h-14 px-5 flex items-center border-b border-slate-100">
-          <span className="text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-            Flow Academic
-          </span>
-        </div>
-
-        <nav aria-label="Main navigation" className="flex-1 px-3 py-4 space-y-1">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                aria-current={active ? 'page' : undefined}
-                className={`w-full min-h-[42px] px-3 py-2 flex items-center gap-3 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-                  active
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{label}</span>
-              </button>
-            );
-          })}
-        </nav>
-      </aside>
-
-      {/* Main Content Shell */}
-      <div className="flex-1 flex flex-col lg:pl-60 min-w-0">
-        {/* Compact Sticky Top Bar */}
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-sm border-b border-slate-200 pt-[var(--sat)] pl-[var(--sal)] pr-[var(--sar)]">
-          <div className="h-12 lg:h-14 px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="min-w-0 flex items-center gap-2">
-            <span className="lg:hidden text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0">
-              Flow Academic
-            </span>
-            <h1 className="hidden lg:block text-base font-semibold text-slate-900 truncate">
-              {pageTitle}
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
+    <div className="min-h-screen obsidian-canvas text-white flex flex-col lg:flex-row">
+      {/* Desktop Left Sidebar (only inside Academic Window) */}
+      {showAcademicSidebar && (
+        <aside className="hidden lg:flex lg:flex-col lg:w-60 lg:fixed lg:inset-y-0 bg-[#1B1D23]/95 backdrop-blur-xl border-r border-white/[0.07] z-30">
+          <div className="h-14 px-4 flex items-center justify-between border-b border-white/[0.06]">
             <button
               type="button"
-              onClick={() => openNewTask()}
-              aria-label="New Deadline"
-              className="min-h-[38px] px-3.5 py-1.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+              onClick={() => setActiveWindow('today')}
+              className="min-h-[36px] px-2 -ml-1 inline-flex items-center gap-1 text-sm font-medium text-[#F26C4F] hover:bg-white/[0.07] rounded-xl transition-colors"
             >
-              <Plus className="w-4 h-4" />
-              <span className="sm:hidden">Add</span>
-              <span className="hidden sm:inline">New Deadline</span>
+              <ChevronLeft className="w-4 h-4" />
+              <span>Schedule</span>
             </button>
+          </div>
 
-            {/* Three-Dot More Options Menu */}
-            <div className="relative" ref={menuRef}>
-              <button
-                type="button"
-                onClick={() => setMenuOpen((prev) => !prev)}
-                aria-label="More options"
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-              >
-                <MoreVertical className="w-5 h-5" />
-              </button>
-
-              {menuOpen && (
-                <div
-                  role="menu"
-                  aria-label="More options menu"
-                  className="absolute right-0 mt-1.5 w-60 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-40"
-                >
+          <nav aria-label="Academic navigation" className="flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+            <div className="space-y-1">
+              <div className="px-3 pb-1 text-xs font-semibold text-white/45 uppercase tracking-wider">
+                Academic
+              </div>
+              {ACADEMIC_SUB_TABS.map(({ id, label, icon: Icon }) => {
+                const active = academicTab === id;
+                return (
                   <button
+                    key={id}
                     type="button"
-                    role="menuitem"
-                    onClick={() => openSyncModal('google')}
-                    className="w-full min-h-[42px] px-3.5 py-2 flex items-center justify-between gap-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                    onClick={() => setAcademicTab(id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`w-full min-h-[42px] px-3 py-2 flex items-center gap-3 text-sm font-medium rounded-xl transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#F26C4F]/20 text-[#F26C4F]'
+                        : 'text-white/70 hover:bg-white/[0.06] hover:text-white'
+                    }`}
                   >
-                    <span className="inline-flex items-center gap-2.5">
-                      <RefreshCw className="w-4 h-4 text-blue-600 shrink-0" aria-hidden="true" />
-                      <span>Google Calendar Sync</span>
-                    </span>
-                    <span className={`text-xs ${googleConnected ? 'text-emerald-700 font-medium' : 'text-slate-400'}`}>
-                      {googleConnected ? 'On' : 'Off'}
-                    </span>
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{label}</span>
                   </button>
+                );
+              })}
+            </div>
 
+            <div className="space-y-1 pt-3 border-t border-white/[0.07]">
+              <div className="px-3 pb-1 text-xs font-semibold text-white/45 uppercase tracking-wider">
+                Windows
+              </div>
+              {WINDOW_SWITCHER_ITEMS.filter((w) => w.id !== 'academic').map(
+                ({ id, label, icon: Icon }) => (
                   <button
+                    key={id}
                     type="button"
-                    role="menuitem"
-                    onClick={() => openSyncModal('alerts')}
-                    className="w-full min-h-[42px] px-3.5 py-2 flex items-center justify-between gap-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                    onClick={() => setActiveWindow(id)}
+                    className="w-full min-h-[40px] px-3 py-1.5 flex items-center gap-3 text-sm font-medium text-white/70 hover:bg-white/[0.06] hover:text-white rounded-xl transition-colors whitespace-nowrap"
                   >
-                    <span className="inline-flex items-center gap-2.5">
-                      <Bell className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
-                      <span>Push Alerts</span>
-                    </span>
-                    <span className="text-xs font-mono tabular-nums text-slate-400">
-                      {notificationPrefs.enabled ? `${notificationPrefs.leadHours}h` : 'Off'}
-                    </span>
+                    <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{label}</span>
                   </button>
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      handleDownloadIcs();
-                    }}
-                    className="w-full min-h-[42px] px-3.5 py-2 flex items-center gap-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
-                  >
-                    <Download className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
-                    <span>Export Schedule (.ics)</span>
-                  </button>
-
-                  <div className="my-1 border-t border-slate-100" />
-
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      openNewCourse();
-                    }}
-                    className="w-full min-h-[42px] px-3.5 py-2 flex items-center gap-2.5 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
-                  >
-                    <BookOpen className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
-                    <span>Add Custom Course</span>
-                  </button>
-                </div>
+                )
               )}
             </div>
-          </div>
-          </div>
-        </header>
+          </nav>
+        </aside>
+      )}
+
+      {/* Main Content Shell */}
+      <div className={`flex-1 flex flex-col min-w-0 ${showAcademicSidebar ? 'lg:pl-60' : ''}`}>
+        {/* Sub-Window Sticky Header (Hidden on Main Chronological Schedule so it matches the clean screenshot directly) */}
+        {activeWindow !== 'today' && (
+          <header className="sticky top-0 z-20 bg-[#22242B]/85 backdrop-blur-xl border-b border-white/[0.07] pt-[var(--sat)] pl-[var(--sal)] pr-[var(--sar)]">
+            <div className="h-13 lg:h-14 max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveWindow('today')}
+                  aria-label="Back to Chronological Schedule"
+                  className={`min-h-[40px] px-2 -ml-2 inline-flex items-center gap-0.5 text-[15px] font-medium text-[#F26C4F] hover:bg-white/[0.07] rounded-xl transition-colors whitespace-nowrap shrink-0 ${
+                    showAcademicSidebar ? 'lg:hidden' : ''
+                  }`}
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                  <span>Schedule</span>
+                </button>
+
+                <span className="text-[17px] font-bold tracking-tight text-white truncate">
+                  {windowTitle}
+                </span>
+              </div>
+
+              {/* Quick Desktop Window Switcher when inside Notes / Grocery / Gym */}
+              {activeWindow !== 'academic' && (
+                <div className="hidden md:flex items-center gap-1 obsidian-glass p-1 rounded-2xl">
+                  {WINDOW_SWITCHER_ITEMS.map(({ id, label, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setActiveWindow(id)}
+                      className={`h-8 px-3 inline-flex items-center gap-1.5 text-xs font-semibold rounded-xl transition-all whitespace-nowrap ${
+                        activeWindow === id
+                          ? 'bg-white/20 text-white shadow-xs'
+                          : 'text-white/65 hover:text-white'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-center gap-2 shrink-0">
+                {activeWindow === 'academic' && (
+                  <button
+                    type="button"
+                    onClick={() => openNewTask()}
+                    aria-label="New Task or Deadline"
+                    className="min-h-[38px] px-3 sm:px-3.5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-white bg-[#F26C4F] hover:bg-[#E25B3E] rounded-xl active:scale-[0.97] transition-all whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-4 h-4 stroke-[2.4]" />
+                    <span className="hidden sm:inline">Add</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setWindowsDrawerOpen(true)}
+                  aria-label="Open Windows and Settings"
+                  className="min-h-[38px] px-3 sm:px-3.5 inline-flex items-center gap-1.5 text-[13px] font-medium obsidian-glass text-white hover:bg-white/15 rounded-xl active:scale-[0.97] transition-all whitespace-nowrap shrink-0"
+                >
+                  <LayoutGrid className="w-4 h-4 text-[#F26C4F]" />
+                  <span>Windows</span>
+                </button>
+              </div>
+            </div>
+          </header>
+        )}
 
         {/* Main Workspace Container */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-[calc(5rem+var(--sab))] lg:pb-8 space-y-5">
+        <main
+          className={`flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5 ${
+            activeWindow === 'academic'
+              ? 'pb-[calc(5.25rem+var(--sab))] lg:pb-8'
+              : 'pb-[calc(2rem+var(--sab))] lg:pb-8'
+          }`}
+        >
           {/* Active Push Alerts Stack */}
           {activeAlerts.length > 0 && (
             <div aria-live="polite" className="space-y-2">
@@ -833,15 +952,15 @@ export default function App() {
                 <div
                   key={alert.id}
                   role="status"
-                  className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
+                  className="obsidian-card px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3"
                 >
                   <div className="flex items-start gap-2.5 min-w-0">
-                    <Bell className="w-4 h-4 text-amber-700 mt-0.5 shrink-0" aria-hidden="true" />
+                    <Bell className="w-4 h-4 text-[#F26C4F] mt-0.5 shrink-0" aria-hidden="true" />
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-slate-900 leading-snug">
+                      <div className="text-sm font-semibold text-white leading-snug">
                         {alert.title}
                       </div>
-                      <div className="text-xs text-slate-600 mt-0.5">
+                      <div className="text-xs text-white/60 mt-0.5">
                         {alert.subtitle} · {alert.dueLabel}
                       </div>
                     </div>
@@ -854,7 +973,7 @@ export default function App() {
                           handleToggleComplete(alert.taskId);
                           handleDismissAlert(alert.id);
                         }}
-                        className="min-h-[36px] px-3 py-1 text-xs font-medium text-slate-800 bg-white border border-amber-200 rounded-lg hover:bg-amber-100/60 transition-colors whitespace-nowrap"
+                        className="min-h-[36px] px-3 py-1 text-xs font-semibold text-white bg-[#F26C4F] hover:bg-[#E25B3E] rounded-xl transition-colors whitespace-nowrap"
                       >
                         Mark Done
                       </button>
@@ -863,7 +982,7 @@ export default function App() {
                       type="button"
                       onClick={() => handleDismissAlert(alert.id)}
                       aria-label={`Dismiss alert "${alert.title}"`}
-                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-amber-100 hover:text-slate-900 transition-colors"
+                      className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl text-white/55 hover:bg-white/10 hover:text-white transition-colors"
                     >
                       <X className="w-4 h-4" />
                     </button>
@@ -878,21 +997,39 @@ export default function App() {
             <div
               role="status"
               aria-live="polite"
-              className="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg flex items-center justify-between gap-3"
+              className="bg-[#141519]/95 border border-white/12 backdrop-blur-md text-white text-xs font-medium px-4 py-3 rounded-2xl shadow-lg flex items-center justify-between gap-3"
             >
               <span>{feedbackMessage}</span>
               <button
                 type="button"
                 onClick={() => setFeedbackMessage(null)}
                 aria-label="Dismiss notification"
-                className="text-slate-300 hover:text-white"
+                className="text-white/60 hover:text-white"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {activeTab === 'overview' && (
+          {/* HOME: Chronological Schedule */}
+          {activeWindow === 'today' && (
+            <TodayTimelineView
+              tasks={tasks}
+              courses={courses}
+              onToggleComplete={handleToggleComplete}
+              onEditTask={(t) => {
+                setEditingTask(t);
+                setTaskModalOpen(true);
+              }}
+              onQuickAddTask={handleQuickAddTask}
+              onOpenFullTaskModal={(dateKey) => openNewTask(dateKey)}
+              onOpenWindowsDrawer={() => setWindowsDrawerOpen(true)}
+              onOpenSettings={() => openSyncModal('google')}
+            />
+          )}
+
+          {/* ACADEMIC WINDOW */}
+          {activeWindow === 'academic' && academicTab === 'overview' && (
             <OverviewView
               courses={courses}
               tasks={tasks}
@@ -903,11 +1040,11 @@ export default function App() {
               }}
               onNewTask={() => openNewTask()}
               onAddCourse={openNewCourse}
-              onNavigateTab={(tab) => setActiveTab(tab)}
+              onNavigateTab={(tab) => setAcademicTab(tab)}
             />
           )}
 
-          {activeTab === 'tasks' && (
+          {activeWindow === 'academic' && academicTab === 'tasks' && (
             <TasksView
               courses={courses}
               tasks={tasks}
@@ -923,7 +1060,7 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'calendar' && (
+          {activeWindow === 'academic' && academicTab === 'calendar' && (
             <CalendarView
               courses={courses}
               tasks={tasks}
@@ -936,7 +1073,21 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'notes' && (
+          {activeWindow === 'academic' && academicTab === 'courses' && (
+            <CoursesView
+              courses={courses}
+              tasks={tasks}
+              onAddCourse={openNewCourse}
+              onEditCourse={(c) => {
+                setEditingCourse(c);
+                setCourseModalOpen(true);
+              }}
+              onDeleteCourse={requestDeleteCourse}
+            />
+          )}
+
+          {/* NOTES WINDOW */}
+          {activeWindow === 'notes' && (
             <NotesView
               notes={notesState.notes}
               folders={notesState.folders}
@@ -955,46 +1106,94 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'courses' && (
-            <CoursesView
-              courses={courses}
-              tasks={tasks}
-              onAddCourse={openNewCourse}
-              onEditCourse={(c) => {
-                setEditingCourse(c);
-                setCourseModalOpen(true);
-              }}
-              onDeleteCourse={requestDeleteCourse}
+          {/* GROCERY WINDOW */}
+          {activeWindow === 'grocery' && (
+            <GroceryView
+              items={lifestyleState.groceries}
+              onChangeItems={(updater) =>
+                setLifestyleState((prev) => ({
+                  ...prev,
+                  groceries: updater(prev.groceries),
+                }))
+              }
+              onShowFeedback={showFeedback}
+            />
+          )}
+
+          {/* GYM WINDOW */}
+          {activeWindow === 'gym' && (
+            <GymView
+              gym={lifestyleState.gym}
+              onChangeGym={(updater) =>
+                setLifestyleState((prev) => ({
+                  ...prev,
+                  gym: updater(prev.gym),
+                }))
+              }
+              onShowFeedback={showFeedback}
             />
           )}
         </main>
       </div>
 
-      {/* Mobile Fixed Bottom Tab Bar */}
-      <nav
-        aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-[var(--sab)] pl-[var(--sal)] pr-[var(--sar)]"
-      >
-        <div className="h-14 grid grid-cols-5">
-          {NAV_ITEMS.map(({ id, mobileLabel, icon: Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                aria-current={active ? 'page' : undefined}
-                className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
-                  active ? 'text-blue-600' : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                <Icon className="w-5 h-5" aria-hidden="true" />
-                <span className="text-[11px] font-medium leading-none">{mobileLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Mobile Fixed Bottom Tab Bar (only inside Academic Window) */}
+      {activeWindow === 'academic' && (
+        <nav
+          aria-label="Academic mobile navigation"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#1B1D23]/92 backdrop-blur-xl border-t border-white/[0.08] pb-[var(--sab)] pl-[var(--sal)] pr-[var(--sar)]"
+        >
+          <div className="h-14 grid grid-cols-4">
+            {ACADEMIC_SUB_TABS.map(({ id, mobileLabel, icon: Icon }) => {
+              const active = academicTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setAcademicTab(id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-0.5 min-h-[44px] transition-colors ${
+                    active ? 'text-[#F26C4F]' : 'text-white/55 hover:text-white'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" aria-hidden="true" />
+                  <span className="text-[11px] font-medium leading-none">{mobileLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
+
+      {/* Windows & Settings Slide Sheet */}
+      <WindowsDrawer
+        open={windowsDrawerOpen}
+        activeWindow={activeWindow}
+        academicDueWeek={academicMetrics.dueThisWeek}
+        academicOverdue={academicMetrics.overdueCount}
+        academicCourses={academicMetrics.activeCourses}
+        notesTotal={activeNotes.length}
+        notesPinned={notesPinnedCount}
+        groceryRemaining={grocerySummary.remaining}
+        groceryTotal={grocerySummary.total}
+        groceryPct={grocerySummary.pct}
+        gymCompletedDays={gymWeekStats.completedDays}
+        gymTargetDays={gymWeekStats.targetDays}
+        gymCompletionPct={gymWeekStats.completionPct}
+        gymGoalReached={gymWeekStats.goalReached}
+        gymTotalExercises={gymWeekStats.totalExercises}
+        googleConnected={googleConnected}
+        alertsEnabled={notificationPrefs.enabled}
+        alertsLeadHours={notificationPrefs.leadHours}
+        theme={theme}
+        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        onSelectWindow={(win) => setActiveWindow(win)}
+        onOpenGoogleSync={() => openSyncModal('google')}
+        onOpenAlerts={() => openSyncModal('alerts')}
+        onExportIcs={handleDownloadIcs}
+        onAddCourse={openNewCourse}
+        onResetData={requestResetData}
+        onClose={() => setWindowsDrawerOpen(false)}
+      />
 
       {/* Modals */}
       <TaskModal

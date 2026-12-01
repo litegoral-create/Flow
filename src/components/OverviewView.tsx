@@ -52,58 +52,55 @@ export function OverviewView({
     .slice(0, 6);
 
   return (
-    <div className="space-y-6">
-      {/* Focal Anchor: Next Major Exam / Project Countdown */}
-      <section
-        aria-label="Next major milestone"
-        className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6"
-      >
+    <div className="space-y-6 text-white">
+      {/* Focal Anchor: Next Major Milestone */}
+      <section aria-label="Next major milestone" className="obsidian-card p-5 sm:p-6">
         {nextMilestone && nextCountdown ? (
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
             <div className="space-y-1.5 min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
-                <span className="font-semibold text-slate-800">Next Major Milestone</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-white/60">
+                <span className="font-semibold text-white">Next Milestone</span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1.5">
                   <span
                     className={`w-2 h-2 rounded-[2px] shrink-0 ${
-                      nextMilestoneCourse ? COURSE_SWATCH[nextMilestoneCourse.color] : 'bg-blue-600'
+                      nextMilestoneCourse ? COURSE_SWATCH[nextMilestoneCourse.color] : 'bg-[#F26C4F]'
                     }`}
                   />
-                  {nextMilestoneCourse?.title ?? 'Course'}
+                  {nextMilestoneCourse?.title ?? nextMilestone.categoryLabel ?? 'Schedule'}
                 </span>
                 <span aria-hidden="true">·</span>
                 <span>{capitalize(nextMilestone.type)}</span>
                 {nextMilestone.weight !== undefined && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">{nextMilestone.weight}% of grade</span>
+                    <span className="font-mono tabular-nums">{nextMilestone.weight}%</span>
                   </>
                 )}
               </div>
 
-              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
                 {nextMilestone.title}
               </h2>
 
-              <p className="text-sm text-slate-600">
-                Due <span className="font-medium text-slate-800">{formatDueShort(nextMilestone.dueDate, now)}</span>
+              <p className="text-sm text-white/65">
+                Due <span className="font-medium text-white">{formatDueShort(nextMilestone.dueDate, now)}</span>
                 {nextMilestone.notes ? ` — ${nextMilestone.notes}` : ''}
               </p>
             </div>
 
-            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-4 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 shrink-0">
+            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-4 pt-3 lg:pt-0 border-t lg:border-t-0 border-white/[0.08] shrink-0">
               <div className="text-left lg:text-right">
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-white/55">
                   {nextCountdown.isOverdue ? 'Status' : 'Time remaining'}
                 </div>
                 <div
                   className={`text-2xl sm:text-3xl font-mono font-semibold tabular-nums tracking-tight ${
                     nextCountdown.isOverdue
-                      ? 'text-red-600'
+                      ? 'text-[#FF6B6B]'
                       : nextCountdown.hoursRemaining <= 48
-                      ? 'text-amber-600'
-                      : 'text-slate-900'
+                      ? 'text-[#F26C4F]'
+                      : 'text-white'
                   }`}
                 >
                   {nextCountdown.label}
@@ -113,7 +110,7 @@ export function OverviewView({
               <button
                 type="button"
                 onClick={() => onToggleComplete(nextMilestone.id)}
-                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[42px] px-4 py-2 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#F26C4F] rounded-xl hover:bg-[#E25B3E] transition-colors whitespace-nowrap shrink-0"
               >
                 <Check className="w-3.5 h-3.5" />
                 Mark Done
@@ -123,23 +120,23 @@ export function OverviewView({
         ) : (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">Start your semester dashboard</h2>
-              <p className="text-sm text-slate-600 mt-0.5">
-                Add your own custom courses or create your first assignment or exam deadline to begin tracking.
+              <h2 className="text-lg font-semibold text-white">Start your semester dashboard</h2>
+              <p className="text-sm text-white/60 mt-0.5">
+                Add your custom courses or create an exam or project deadline to begin tracking.
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={onAddCourse}
-                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[42px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-sm font-medium text-white bg-white/10 rounded-xl hover:bg-white/15 transition-colors whitespace-nowrap shrink-0"
               >
                 Add Course
               </button>
               <button
                 type="button"
                 onClick={onNewTask}
-                className="min-h-[44px] sm:min-h-[40px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[42px] px-4 py-2 inline-flex items-center justify-center gap-1.5 text-sm font-semibold text-white bg-[#F26C4F] rounded-xl hover:bg-[#E25B3E] transition-colors whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 Add Deadline
@@ -151,51 +148,51 @@ export function OverviewView({
 
       {/* 4-Column Semester KPI Strip */}
       <section aria-label="Semester summary metrics" className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <div className="text-xs text-slate-500">Due in 7 days</div>
+        <div className="obsidian-card px-4 py-3.5">
+          <div className="text-xs text-white/55">Due in 7 days</div>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-2xl font-mono font-semibold tabular-nums text-slate-900">
+            <span className="text-2xl font-mono font-semibold tabular-nums text-white">
               {metrics.dueThisWeek}
             </span>
             {metrics.overdueCount > 0 ? (
-              <span className="text-xs font-medium text-red-600 font-mono tabular-nums">
+              <span className="text-xs font-medium text-[#FF6B6B] font-mono tabular-nums">
                 {metrics.overdueCount} overdue
               </span>
             ) : (
-              <span className="text-xs text-slate-500">On track</span>
+              <span className="text-xs text-white/50">On track</span>
             )}
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <div className="text-xs text-slate-500">Upcoming exams</div>
+        <div className="obsidian-card px-4 py-3.5">
+          <div className="text-xs text-white/55">Upcoming exams</div>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-2xl font-mono font-semibold tabular-nums text-slate-900">
+            <span className="text-2xl font-mono font-semibold tabular-nums text-white">
               {metrics.upcomingExams}
             </span>
-            <span className="text-xs text-slate-500">Scheduled</span>
+            <span className="text-xs text-white/50">Scheduled</span>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <div className="text-xs text-slate-500">Completion</div>
+        <div className="obsidian-card px-4 py-3.5">
+          <div className="text-xs text-white/55">Completion</div>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-2xl font-mono font-semibold tabular-nums text-slate-900">
+            <span className="text-2xl font-mono font-semibold tabular-nums text-white">
               {metrics.completionRate}%
             </span>
-            <span className="text-xs text-slate-500 font-mono tabular-nums">
+            <span className="text-xs text-white/50 font-mono tabular-nums">
               {metrics.completedCount}/{metrics.totalCount}
             </span>
           </div>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-xl px-4 py-3.5">
-          <div className="text-xs text-slate-500">Active courses</div>
+        <div className="obsidian-card px-4 py-3.5">
+          <div className="text-xs text-white/55">Active courses</div>
           <div className="mt-1 flex items-baseline justify-between">
-            <span className="text-2xl font-mono font-semibold tabular-nums text-slate-900">
+            <span className="text-2xl font-mono font-semibold tabular-nums text-white">
               {metrics.activeCourses}
             </span>
-            <span className="text-xs text-slate-500 font-mono tabular-nums">
+            <span className="text-xs text-white/50 font-mono tabular-nums">
               {courses.reduce((sum, c) => sum + c.credits, 0)} cr
             </span>
           </div>
@@ -204,21 +201,20 @@ export function OverviewView({
 
       {/* Main 2-Column Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left: Priority Deadlines Queue */}
-        <section className="lg:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <section className="lg:col-span-7 obsidian-card overflow-hidden">
+          <div className="px-5 py-4 border-b border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center justify-between gap-3">
-              <h3 className="text-base font-semibold text-slate-900">Priority Deadlines</h3>
+              <h3 className="text-base font-semibold text-white">Priority Deadlines</h3>
               <button
                 type="button"
                 onClick={() => onNavigateTab('tasks')}
-                className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+                className="text-xs font-semibold text-[#F26C4F] hover:underline whitespace-nowrap"
               >
                 View all
               </button>
             </div>
 
-            <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start sm:self-auto">
+            <div className="inline-flex items-center gap-1 p-1 bg-white/[0.07] rounded-xl self-start sm:self-auto">
               {(
                 [
                   ['all', 'All'],
@@ -231,10 +227,10 @@ export function OverviewView({
                   key={val}
                   type="button"
                   onClick={() => setQueueFilter(val)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                  className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                     queueFilter === val
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#F26C4F] text-white'
+                      : 'text-white/65 hover:text-white'
                   }`}
                 >
                   {label}
@@ -245,17 +241,17 @@ export function OverviewView({
 
           {visibleDeadlines.length === 0 ? (
             <div className="px-5 py-10 text-center">
-              <p className="text-sm text-slate-600">No upcoming deadlines yet.</p>
+              <p className="text-sm text-white/60">No upcoming deadlines yet.</p>
               <button
                 type="button"
                 onClick={onNewTask}
-                className="mt-3 min-h-[40px] px-4 py-2 text-xs font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
+                className="mt-3 min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#F26C4F] rounded-xl hover:bg-[#E25B3E] transition-colors"
               >
                 Add a deadline
               </button>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-white/[0.06]">
               {visibleDeadlines.map((task) => {
                 const course = courseMap.get(task.courseId);
                 const urgency = getTaskUrgency(task, now);
@@ -264,7 +260,7 @@ export function OverviewView({
                 return (
                   <li
                     key={task.id}
-                    className="px-4 sm:px-5 py-3.5 flex items-center gap-3 hover:bg-slate-50/80 transition-colors"
+                    className="px-4 sm:px-5 py-3.5 flex items-center gap-3 hover:bg-white/[0.03] transition-colors"
                   >
                     <button
                       type="button"
@@ -272,7 +268,7 @@ export function OverviewView({
                       aria-label={`Mark "${task.title}" complete`}
                       className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center shrink-0 group"
                     >
-                      <span className="w-5 h-5 rounded-md border border-slate-300 group-hover:border-blue-600 flex items-center justify-center bg-white transition-colors" />
+                      <span className="w-5 h-5 rounded-full border-2 border-white/30 group-hover:border-[#F26C4F] flex items-center justify-center transition-colors" />
                     </button>
 
                     <button
@@ -280,17 +276,15 @@ export function OverviewView({
                       onClick={() => onEditTask(task)}
                       className="flex-1 min-w-0 text-left py-0.5"
                     >
-                      <div className="text-sm font-medium text-slate-900 truncate">
-                        {task.title}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                      <div className="text-sm font-medium text-white truncate">{task.title}</div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-white/55">
                         <span className="inline-flex items-center gap-1.5">
                           <span
-                            className={`w-2 h-2 rounded-[2px] shrink-0 ${
-                              course ? COURSE_SWATCH[course.color] : 'bg-slate-400'
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              course ? COURSE_SWATCH[course.color] : 'bg-white/40'
                             }`}
                           />
-                          {course?.title ?? 'Course'}
+                          {course?.title ?? task.categoryLabel ?? 'General'}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>{capitalize(task.type)}</span>
@@ -303,7 +297,7 @@ export function OverviewView({
                         {task.googleEventId && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-emerald-700">Synced</span>
+                            <span className="text-[#4ADE80]">Synced</span>
                           </>
                         )}
                       </div>
@@ -313,15 +307,15 @@ export function OverviewView({
                       <div
                         className={`text-xs font-mono font-medium tabular-nums ${
                           urgency === 'overdue'
-                            ? 'text-red-600'
+                            ? 'text-[#FF6B6B]'
                             : urgency === 'urgent'
-                            ? 'text-amber-600'
-                            : 'text-slate-700'
+                            ? 'text-[#F26C4F]'
+                            : 'text-white/85'
                         }`}
                       >
                         {cd.label}
                       </div>
-                      <div className="text-[11px] text-slate-500 mt-0.5 whitespace-nowrap">
+                      <div className="text-[11px] text-white/45 mt-0.5 whitespace-nowrap">
                         {formatDueShort(task.dueDate, now)}
                       </div>
                     </div>
@@ -332,14 +326,13 @@ export function OverviewView({
           )}
         </section>
 
-        {/* Right: Class Schedule */}
-        <section className="lg:col-span-5 bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
-            <h3 className="text-base font-semibold text-slate-900">Class Schedule</h3>
+        <section className="lg:col-span-5 obsidian-card overflow-hidden">
+          <div className="px-5 py-4 border-b border-white/[0.07] flex items-center justify-between gap-2">
+            <h3 className="text-base font-semibold text-white">Class Schedule</h3>
             <button
               type="button"
               onClick={() => onNavigateTab('calendar')}
-              className="text-xs font-medium text-blue-600 hover:text-blue-700 whitespace-nowrap"
+              className="text-xs font-semibold text-[#F26C4F] hover:underline whitespace-nowrap"
             >
               Open calendar
             </button>
@@ -347,41 +340,41 @@ export function OverviewView({
 
           {courses.length === 0 ? (
             <div className="px-5 py-10 text-center">
-              <p className="text-sm text-slate-600">No courses added yet.</p>
+              <p className="text-sm text-white/60">No courses added yet.</p>
               <button
                 type="button"
                 onClick={onAddCourse}
-                className="mt-3 min-h-[40px] px-4 py-2 text-xs font-medium text-blue-600 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors"
+                className="mt-3 min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-white/10 rounded-xl hover:bg-white/15 transition-colors"
               >
                 Add Custom Course
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-white/[0.06]">
               <div className="px-5 py-3.5">
-                <div className="text-xs font-medium text-slate-500 mb-2.5">
+                <div className="text-xs font-medium text-white/50 mb-2.5">
                   Today · {WEEKDAY_SHORT[todayWeekday]}
                 </div>
                 {todayClasses.length === 0 ? (
-                  <p className="text-sm text-slate-500">No classes scheduled today.</p>
+                  <p className="text-sm text-white/50">No classes scheduled today.</p>
                 ) : (
                   <ul className="space-y-2.5">
                     {todayClasses.map((course) => (
                       <li key={course.id} className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5 min-w-0">
                           <span
-                            className={`w-2 h-2 rounded-[2px] mt-1.5 shrink-0 ${COURSE_SWATCH[course.color]}`}
+                            className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${COURSE_SWATCH[course.color]}`}
                           />
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-slate-900 truncate">
+                            <div className="text-sm font-medium text-white truncate">
                               {course.title}
                             </div>
-                            <div className="text-xs text-slate-500 truncate">
+                            <div className="text-xs text-white/50 truncate">
                               {course.meeting.location} · {course.instructor}
                             </div>
                           </div>
                         </div>
-                        <span className="text-xs font-mono tabular-nums text-slate-700 whitespace-nowrap shrink-0">
+                        <span className="text-xs font-mono tabular-nums text-white/75 whitespace-nowrap shrink-0">
                           {formatTime12h(course.meeting.startTime)}
                         </span>
                       </li>
@@ -391,29 +384,29 @@ export function OverviewView({
               </div>
 
               <div className="px-5 py-3.5">
-                <div className="text-xs font-medium text-slate-500 mb-2.5">
+                <div className="text-xs font-medium text-white/50 mb-2.5">
                   {nextClassDay ? nextClassDay.label : 'Upcoming Classes'}
                 </div>
                 {!nextClassDay ? (
-                  <p className="text-sm text-slate-500">No upcoming class times set.</p>
+                  <p className="text-sm text-white/50">No upcoming class times set.</p>
                 ) : (
                   <ul className="space-y-2.5">
                     {nextClassDay.courses.map((course) => (
                       <li key={course.id} className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-2.5 min-w-0">
                           <span
-                            className={`w-2 h-2 rounded-[2px] mt-1.5 shrink-0 ${COURSE_SWATCH[course.color]}`}
+                            className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${COURSE_SWATCH[course.color]}`}
                           />
                           <div className="min-w-0">
-                            <div className="text-sm font-medium text-slate-900 truncate">
+                            <div className="text-sm font-medium text-white truncate">
                               {course.title}
                             </div>
-                            <div className="text-xs text-slate-500 truncate">
+                            <div className="text-xs text-white/50 truncate">
                               {course.meeting.location}
                             </div>
                           </div>
                         </div>
-                        <span className="text-xs font-mono tabular-nums text-slate-600 whitespace-nowrap shrink-0">
+                        <span className="text-xs font-mono tabular-nums text-white/65 whitespace-nowrap shrink-0">
                           {formatTime12h(course.meeting.startTime)}
                         </span>
                       </li>

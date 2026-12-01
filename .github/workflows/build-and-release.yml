@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release version tag (defaults to v1.0.3)"
+        description: "Release version tag (defaults to v1.0.9)"
         required: false
-        default: "v1.0.3"
+        default: "v1.0.9"
   push:
     branches: [main, master]
     tags:
@@ -46,7 +46,7 @@ jobs:
         run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Run unit tests
-        run: npx tsx --test src/utils/academic.test.ts src/utils/notes.test.ts
+        run: npx tsx --test src/utils/academic.test.ts src/utils/timeline.test.ts src/utils/notes.test.ts src/utils/lifestyle.test.ts
 
       - name: Type check
         run: npm run lint
@@ -85,7 +85,7 @@ jobs:
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             TAG="${{ github.ref_name }}"
           else
-            PKG_VER=$(node -p "require('./package.json').version || '1.0.3'")
+            PKG_VER=$(node -p "require('./package.json').version || '1.0.9'")
             TAG="v${PKG_VER}"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"

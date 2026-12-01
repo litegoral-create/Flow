@@ -143,28 +143,28 @@ export function SketchPadModal({ open, onInsert, onClose }: SketchPadModalProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] pt-[var(--sat)] sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-md pt-[var(--sat)] sm:p-4 animate-ios-fade"
       role="dialog"
       aria-modal="true"
       aria-labelledby="sketch-pad-title"
     >
-      <div className="w-full sm:max-w-2xl max-h-[calc(100dvh-var(--sat)-0.75rem)] flex flex-col bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-lg overflow-hidden pb-[var(--sab)] sm:pb-0">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-          <h2 id="sketch-pad-title" className="text-base font-semibold text-slate-900">
+      <div className="w-full sm:max-w-2xl max-h-[calc(100dvh-var(--sat)-0.75rem)] flex flex-col bg-[#1F2127] border border-white/10 rounded-t-[26px] sm:rounded-[24px] shadow-2xl overflow-hidden pb-[var(--sab)] sm:pb-0 animate-ios-sheet">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
+          <h2 id="sketch-pad-title" className="text-base font-bold text-white">
             Sketch & Markup
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sketch pad"
-            className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+            className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-xl text-white/60 hover:bg-white/10 hover:text-white"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Drawing Toolbar */}
-        <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 py-2.5 bg-[#18191E] border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             {([
               { id: 'pen', label: 'Pen', Icon: PenTool },
@@ -176,10 +176,10 @@ export function SketchPadModal({ open, onInsert, onClose }: SketchPadModalProps)
                 type="button"
                 onClick={() => setTool(id)}
                 aria-pressed={tool === id}
-                className={`min-h-[36px] px-2.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium rounded-lg transition-colors ${
+                className={`min-h-[36px] px-2.5 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold rounded-xl transition-colors ${
                   tool === id
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                    ? 'bg-[#F26C4F] text-white'
+                    : 'bg-white/[0.06] text-white/75 border border-white/10 hover:bg-white/10'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -200,8 +200,8 @@ export function SketchPadModal({ open, onInsert, onClose }: SketchPadModalProps)
                 aria-label={`Ink color ${c.label}`}
                 className={`w-6 h-6 rounded-full border-2 transition-transform ${
                   color === c.value && tool !== 'eraser'
-                    ? 'border-slate-900 scale-110'
-                    : 'border-white shadow-xs'
+                    ? 'border-white scale-110 ring-2 ring-[#F26C4F]/60'
+                    : 'border-white/25'
                 }`}
                 style={{ backgroundColor: c.value }}
               />
@@ -213,7 +213,7 @@ export function SketchPadModal({ open, onInsert, onClose }: SketchPadModalProps)
               aria-label="Stroke thickness"
               value={strokeWidth}
               onChange={(e) => setStrokeWidth(Number(e.target.value))}
-              className="h-9 px-2 text-xs font-mono bg-white border border-slate-200 rounded-lg text-slate-700"
+              className="h-9 px-2 text-xs font-mono bg-[#121317] border border-white/10 rounded-xl text-white/85 [color-scheme:dark]"
             >
               <option value={2}>Fine</option>
               <option value={3}>Medium</option>
@@ -224,7 +224,7 @@ export function SketchPadModal({ open, onInsert, onClose }: SketchPadModalProps)
               onClick={handleUndo}
               disabled={!canUndo}
               aria-label="Undo stroke"
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center bg-white/[0.06] border border-white/10 rounded-xl text-white/75 hover:bg-white/10 disabled:opacity-40"
             >
               <RotateCcw className="w-3.5 h-3.5" />
             </button>
@@ -232,15 +232,15 @@ export function SketchPadModal({ open, onInsert, onClose }: SketchPadModalProps)
               type="button"
               onClick={resetCanvas}
               aria-label="Clear canvas"
-              className="min-h-[36px] min-w-[36px] flex items-center justify-center bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-100"
+              className="min-h-[36px] min-w-[36px] flex items-center justify-center bg-white/[0.06] border border-white/10 rounded-xl text-white/75 hover:bg-white/10"
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
 
-        {/* Canvas */}
-        <div className="p-3 bg-slate-100 flex-1 flex items-center justify-center overflow-hidden">
+        {/* Canvas (crisp paper sheet inside dark frame for clean ink contrast) */}
+        <div className="p-3 bg-[#121317] flex-1 flex items-center justify-center overflow-hidden">
           <canvas
             ref={canvasRef}
             width={900}
@@ -249,22 +249,22 @@ export function SketchPadModal({ open, onInsert, onClose }: SketchPadModalProps)
             onPointerMove={handlePointerMove}
             onPointerUp={finishStroke}
             onPointerCancel={finishStroke}
-            className="w-full aspect-[900/520] max-h-[52vh] bg-white border border-slate-200 rounded-lg touch-none cursor-crosshair shadow-xs"
+            className="w-full aspect-[900/520] max-h-[52vh] bg-white border border-white/15 rounded-xl touch-none cursor-crosshair shadow-lg"
           />
         </div>
 
-        <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-end gap-2">
+        <div className="px-4 py-3 border-t border-white/[0.08] flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[42px] px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+            className="min-h-[42px] px-4 py-2 text-sm font-medium text-white/80 bg-white/[0.06] border border-white/10 rounded-xl hover:bg-white/10"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleInsert}
-            className="min-h-[42px] px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+            className="min-h-[42px] px-4 py-2 text-sm font-semibold text-white bg-[#F26C4F] hover:bg-[#e45c3f] rounded-xl"
           >
             Insert Sketch
           </button>

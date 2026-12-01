@@ -67,38 +67,38 @@ export function SyncAlertsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] pt-[var(--sat)] sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm pt-[var(--sat)] sm:p-4 animate-ios-fade"
       role="dialog"
       aria-modal="true"
       aria-labelledby="sync-alerts-title"
     >
-      <div className="w-full sm:max-w-lg max-h-[calc(100dvh-var(--sat)-0.75rem)] sm:max-h-[90vh] flex flex-col bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-lg overflow-hidden pb-[var(--sab)] sm:pb-0">
-        <div className="sm:hidden w-10 h-1 bg-slate-300 rounded-full mx-auto mt-2.5" aria-hidden="true" />
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-          <h2 id="sync-alerts-title" className="text-base font-semibold text-slate-900">
-            Calendar Sync & Push Alerts
+      <div className="w-full sm:max-w-lg max-h-[calc(100dvh-var(--sat)-0.75rem)] sm:max-h-[90vh] flex flex-col bg-[#1F2127] text-white border border-white/10 rounded-t-[26px] sm:rounded-[22px] shadow-2xl overflow-hidden pb-[var(--sab)] sm:pb-0 animate-ios-sheet">
+        <div className="sm:hidden w-10 h-1.5 bg-white/20 rounded-full mx-auto mt-2.5" aria-hidden="true" />
+        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.07]">
+          <h2 id="sync-alerts-title" className="text-base font-semibold text-white">
+            Calendar Sync &amp; Push Alerts
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close sync and alerts dialog"
-            className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+            className="min-h-[38px] min-w-[38px] -mr-2 flex items-center justify-center rounded-full bg-white/[0.08] text-white/75 hover:bg-white/15 hover:text-white transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="px-5 pt-4">
-          <div className="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg" role="tablist">
+          <div className="grid grid-cols-2 gap-1 p-1 bg-white/[0.07] rounded-xl" role="tablist">
             <button
               type="button"
               role="tab"
               aria-selected={section === 'google'}
               onClick={() => setSection('google')}
-              className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-[10px] transition-colors whitespace-nowrap ${
                 section === 'google'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#F26C4F] text-white'
+                  : 'text-white/70 hover:text-white'
               }`}
             >
               Google Calendar
@@ -108,13 +108,13 @@ export function SyncAlertsModal({
               role="tab"
               aria-selected={section === 'alerts'}
               onClick={() => setSection('alerts')}
-              className={`min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+              className={`min-h-[38px] px-3 py-1.5 text-xs font-semibold rounded-[10px] transition-colors whitespace-nowrap ${
                 section === 'alerts'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? 'bg-[#F26C4F] text-white'
+                  : 'text-white/70 hover:text-white'
               }`}
             >
-              Push Alerts & Export
+              Push Alerts &amp; Export
             </button>
           </div>
         </div>
@@ -123,7 +123,7 @@ export function SyncAlertsModal({
           {section === 'google' ? (
             <>
               {googleError && (
-                <div role="alert" className="px-3 py-2.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg">
+                <div role="alert" className="px-3 py-2.5 text-xs text-[#FF8A8A] bg-[#FF3B30]/15 border border-[#FF3B30]/30 rounded-xl">
                   {googleError}
                 </div>
               )}
@@ -131,11 +131,11 @@ export function SyncAlertsModal({
               {!googleConnected ? (
                 <div className="space-y-4">
                   <div className="space-y-1.5">
-                    <h3 className="text-sm font-semibold text-slate-900">
+                    <h3 className="text-sm font-semibold text-white">
                       Connect your Google Calendar
                     </h3>
-                    <p className="text-sm text-slate-600 leading-relaxed">
-                      Pull your existing events into the semester calendar and push upcoming exams and project deadlines directly to Google Calendar with popup reminders.
+                    <p className="text-sm text-white/65 leading-relaxed">
+                      Pull your existing events into the calendar and push upcoming deadlines directly to Google Calendar with popup reminders.
                     </p>
                   </div>
 
@@ -179,18 +179,18 @@ export function SyncAlertsModal({
                     </div>
                   </button>
 
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-white/45">
                     Your access token is held only in memory for the current session and cleared immediately when you sign out.
                   </p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                  <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 truncate">
+                      <p className="text-sm font-semibold text-white truncate">
                         {googleUser?.displayName || 'Google Account Connected'}
                       </p>
-                      <p className="text-xs text-slate-500 truncate">
+                      <p className="text-xs text-white/55 truncate">
                         {googleUser?.email}
                         {lastSyncedLabel ? ` · Synced ${lastSyncedLabel}` : ''}
                       </p>
@@ -198,7 +198,7 @@ export function SyncAlertsModal({
                     <button
                       type="button"
                       onClick={onGoogleSignOut}
-                      className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                      className="min-h-[38px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-white/80 bg-white/[0.08] rounded-xl hover:bg-white/15 transition-colors whitespace-nowrap shrink-0"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       Disconnect
@@ -207,14 +207,14 @@ export function SyncAlertsModal({
 
                   {calendars.length > 0 && (
                     <div>
-                      <label htmlFor="gcal-select" className="block text-xs font-medium text-slate-700 mb-1.5">
+                      <label htmlFor="gcal-select" className="block text-xs font-medium text-white/70 mb-1.5">
                         Target Google Calendar
                       </label>
                       <select
                         id="gcal-select"
                         value={selectedCalendarId}
                         onChange={(e) => onSelectCalendar(e.target.value)}
-                        className="w-full h-11 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                        className="w-full h-11 px-3 text-sm text-white bg-[#15161B] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F] [color-scheme:dark]"
                       >
                         {calendars.map((cal) => (
                           <option key={cal.id} value={cal.id}>
@@ -231,7 +231,7 @@ export function SyncAlertsModal({
                       type="button"
                       onClick={onPullGoogleEvents}
                       disabled={googleBusy}
-                      className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 text-sm font-medium text-slate-800 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-60 whitespace-nowrap"
+                      className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 text-sm font-medium text-white bg-white/[0.08] rounded-xl hover:bg-white/15 transition-colors disabled:opacity-60 whitespace-nowrap"
                     >
                       <RefreshCw className={`w-4 h-4 ${googleBusy ? 'animate-spin' : ''}`} />
                       Pull Events ({importedEventCount})
@@ -240,28 +240,28 @@ export function SyncAlertsModal({
                       type="button"
                       onClick={onRequestBulkPush}
                       disabled={googleBusy || unsyncedPendingCount === 0}
-                      className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 whitespace-nowrap"
+                      className="min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-[#F26C4F] rounded-xl hover:bg-[#E25B3E] transition-colors disabled:opacity-50 whitespace-nowrap"
                     >
                       <Upload className="w-4 h-4" />
                       Push Pending ({unsyncedPendingCount})
                     </button>
                   </div>
 
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-white/50">
                     Every change pushed to Google Calendar asks for your explicit confirmation first.
                   </p>
                 </div>
               )}
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+              <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-slate-900">Universal Calendar Export (.ics)</p>
-                  <p className="text-xs text-slate-500">Import into Apple Calendar, Outlook, or offline backups.</p>
+                  <p className="text-sm font-medium text-white">Universal Calendar Export (.ics)</p>
+                  <p className="text-xs text-white/50">Import into Apple Calendar, Outlook, or backups.</p>
                 </div>
                 <button
                   type="button"
                   onClick={onDownloadIcs}
-                  className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-white/90 bg-white/[0.08] rounded-xl hover:bg-white/15 transition-colors whitespace-nowrap shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Download .ics
@@ -273,14 +273,14 @@ export function SyncAlertsModal({
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-900">Browser Push Notifications</h3>
-                    <p className="text-xs text-slate-500">
+                    <h3 className="text-sm font-semibold text-white">Push Notifications</h3>
+                    <p className="text-xs text-white/55">
                       Status:{' '}
-                      <span className="font-medium text-slate-700">
+                      <span className="font-medium text-white/85">
                         {browserPermission === 'granted'
-                          ? 'Allowed by browser'
+                          ? 'Allowed'
                           : browserPermission === 'denied'
-                          ? 'Blocked in browser settings (using in-app alerts)'
+                          ? 'Blocked (using in-app alerts)'
                           : browserPermission === 'unsupported'
                           ? 'In-app alerts active'
                           : 'Not yet enabled'}
@@ -291,17 +291,17 @@ export function SyncAlertsModal({
                     <button
                       type="button"
                       onClick={onRequestPermission}
-                      className="min-h-[40px] px-3.5 py-2 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+                      className="min-h-[40px] px-3.5 py-2 text-xs font-semibold text-white bg-[#F26C4F] rounded-xl hover:bg-[#E25B3E] transition-colors whitespace-nowrap shrink-0"
                     >
-                      Enable Browser Alerts
+                      Enable Alerts
                     </button>
                   )}
                 </div>
 
-                <label className="flex items-center justify-between gap-3 py-2.5 border-y border-slate-100 cursor-pointer">
+                <label className="flex items-center justify-between gap-3 py-2.5 border-y border-white/[0.08] cursor-pointer">
                   <div>
-                    <span className="block text-sm font-medium text-slate-900">Automatic deadline alerts</span>
-                    <span className="block text-xs text-slate-500">Monitor approaching exams and due dates while open</span>
+                    <span className="block text-sm font-medium text-white">Automatic deadline alerts</span>
+                    <span className="block text-xs text-white/50">Monitor approaching tasks and due dates</span>
                   </div>
                   <input
                     type="checkbox"
@@ -309,14 +309,14 @@ export function SyncAlertsModal({
                     onChange={(e) =>
                       onUpdatePrefs({ ...notificationPrefs, enabled: e.target.checked })
                     }
-                    className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                    className="w-4 h-4 rounded accent-[#F26C4F]"
                   />
                 </label>
 
                 <label className="flex items-center justify-between gap-3 py-1 cursor-pointer">
                   <div>
-                    <span className="block text-sm font-medium text-slate-900">Exams & major projects only</span>
-                    <span className="block text-xs text-slate-500">Reduce noise by muting routine homework reminders</span>
+                    <span className="block text-sm font-medium text-white">Exams &amp; major projects only</span>
+                    <span className="block text-xs text-white/50">Mute routine homework reminders</span>
                   </div>
                   <input
                     type="checkbox"
@@ -327,12 +327,12 @@ export function SyncAlertsModal({
                         examsAndProjectsOnly: e.target.checked,
                       })
                     }
-                    className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                    className="w-4 h-4 rounded accent-[#F26C4F]"
                   />
                 </label>
 
                 <div>
-                  <label htmlFor="lead-hours" className="block text-xs font-medium text-slate-700 mb-1.5">
+                  <label htmlFor="lead-hours" className="block text-xs font-medium text-white/70 mb-1.5">
                     Notify me before deadline
                   </label>
                   <select
@@ -344,7 +344,7 @@ export function SyncAlertsModal({
                         leadHours: Number(e.target.value),
                       })
                     }
-                    className="w-full h-11 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                    className="w-full h-11 px-3 text-sm text-white bg-[#15161B] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F] [color-scheme:dark]"
                   >
                     <option value={2}>2 hours before</option>
                     <option value={24}>24 hours before (1 day)</option>
@@ -356,22 +356,22 @@ export function SyncAlertsModal({
                 <button
                   type="button"
                   onClick={onSendTestAlert}
-                  className="w-full min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors"
+                  className="w-full min-h-[44px] px-4 py-2 inline-flex items-center justify-center gap-2 text-sm font-medium text-white bg-white/[0.08] rounded-xl hover:bg-white/15 transition-colors"
                 >
                   <Bell className="w-4 h-4" />
                   Send Test Push Alert
                 </button>
               </div>
 
-              <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+              <div className="pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-slate-900">Clear Local Data</p>
-                  <p className="text-xs text-slate-500">Remove all saved courses and deadlines from this browser.</p>
+                  <p className="text-sm font-medium text-white">Clear Local Data</p>
+                  <p className="text-xs text-white/50">Remove all saved items from this device.</p>
                 </div>
                 <button
                   type="button"
                   onClick={onRequestResetData}
-                  className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-lg hover:bg-red-50 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[40px] px-3.5 py-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A8A] bg-[#FF3B30]/15 border border-[#FF3B30]/30 rounded-xl hover:bg-[#FF3B30]/25 transition-colors whitespace-nowrap shrink-0"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   Clear All

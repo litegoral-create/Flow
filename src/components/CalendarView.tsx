@@ -66,21 +66,21 @@ export function CalendarView({
   return (
     <div className="space-y-4">
       {/* Calendar Controls Bar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="obsidian-card p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="inline-flex items-center border border-slate-200 rounded-lg overflow-hidden">
+          <div className="inline-flex items-center border border-white/10 rounded-xl overflow-hidden bg-white/[0.04]">
             <button
               type="button"
               onClick={() => stepPeriod(-1)}
               aria-label={viewMode === 'month' ? 'Previous month' : 'Previous week'}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center text-white/75 hover:bg-white/10 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={goToday}
-              className="min-h-[40px] px-3 text-xs font-medium text-slate-700 border-x border-slate-200 hover:bg-slate-50 transition-colors whitespace-nowrap"
+              className="min-h-[40px] px-3 text-xs font-semibold text-white/90 border-x border-white/10 hover:bg-white/10 transition-colors whitespace-nowrap"
             >
               Today
             </button>
@@ -88,25 +88,25 @@ export function CalendarView({
               type="button"
               onClick={() => stepPeriod(1)}
               aria-label={viewMode === 'month' ? 'Next month' : 'Next week'}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center text-white/75 hover:bg-white/10 transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
-          <h2 className="text-base sm:text-lg font-semibold text-slate-900 ml-1 whitespace-nowrap">
+          <h2 className="text-base sm:text-lg font-bold text-white ml-1 whitespace-nowrap">
             {headingLabel}
           </h2>
         </div>
 
-        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+        <div className="inline-flex items-center gap-1 p-1 bg-white/[0.06] border border-white/10 rounded-xl">
           <button
             type="button"
             onClick={() => setViewMode('month')}
-            className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`min-h-[34px] px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
               viewMode === 'month'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white/15 text-white shadow-xs'
+                : 'text-white/55 hover:text-white'
             }`}
           >
             Month
@@ -114,10 +114,10 @@ export function CalendarView({
           <button
             type="button"
             onClick={() => setViewMode('week')}
-            className={`min-h-[34px] px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`min-h-[34px] px-3 py-1 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap ${
               viewMode === 'week'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white/15 text-white shadow-xs'
+                : 'text-white/55 hover:text-white'
             }`}
           >
             Week
@@ -129,20 +129,20 @@ export function CalendarView({
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         <section
           aria-label="Semester calendar grid"
-          className="xl:col-span-8 bg-white border border-slate-200 rounded-xl overflow-hidden"
+          className="xl:col-span-8 obsidian-card overflow-hidden"
         >
-          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/70">
+          <div className="grid grid-cols-7 border-b border-white/10 bg-white/[0.04]">
             {WEEKDAY_SHORT.map((day) => (
               <div
                 key={day}
-                className="py-2 text-center text-[11px] font-medium text-slate-500"
+                className="py-2 text-center text-[11px] font-semibold uppercase tracking-wider text-white/45"
               >
                 {day}
               </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-7 divide-x divide-y divide-slate-100">
+          <div className="grid grid-cols-7 divide-x divide-y divide-white/[0.06]">
             {visibleDates.map((cellDate) => {
               const key = toDateKey(cellDate);
               const isCurrentMonth = cellDate.getMonth() === cursorDate.getMonth();
@@ -168,24 +168,26 @@ export function CalendarView({
                     viewMode === 'week' ? 'min-h-[150px] sm:min-h-[210px]' : 'min-h-[72px] sm:min-h-[96px]'
                   } ${
                     isSelected
-                      ? 'bg-blue-50/70 ring-1 ring-inset ring-blue-600'
-                      : 'hover:bg-slate-50'
-                  } ${viewMode === 'month' && !isCurrentMonth ? 'bg-slate-50/50 text-slate-400' : ''}`}
+                      ? 'bg-[#F26C4F]/15 ring-1 ring-inset ring-[#F26C4F]'
+                      : 'hover:bg-white/[0.05]'
+                  } ${viewMode === 'month' && !isCurrentMonth ? 'bg-black/20 text-white/30' : ''}`}
                 >
                   <div className="flex items-center justify-between w-full">
                     <span
                       className={`text-xs font-mono tabular-nums inline-flex items-center justify-center w-6 h-6 rounded-md ${
                         isToday
-                          ? 'bg-blue-600 text-white font-semibold'
+                          ? 'bg-[#F26C4F] text-white font-bold shadow-sm'
                           : isSelected
-                          ? 'text-blue-700 font-semibold'
-                          : 'text-slate-700'
+                          ? 'text-[#FF8D75] font-semibold'
+                          : viewMode === 'month' && !isCurrentMonth
+                          ? 'text-white/30'
+                          : 'text-white/85'
                       }`}
                     >
                       {cellDate.getDate()}
                     </span>
                     {dayItems.length > 0 && (
-                      <span className="text-[10px] font-mono tabular-nums text-slate-400 hidden sm:inline">
+                      <span className="text-[10px] font-mono tabular-nums text-white/40 hidden sm:inline">
                         {dayItems.length}
                       </span>
                     )}
@@ -197,19 +199,19 @@ export function CalendarView({
                       <span
                         key={item.id}
                         className={`w-1.5 h-1.5 rounded-[1px] ${
-                          item.color === 'slate' ? 'bg-slate-500' : COURSE_SWATCH[item.color]
+                          item.color === 'slate' ? 'bg-[#F26C4F]' : COURSE_SWATCH[item.color]
                         }`}
                       />
                     ))}
                     {classItems.length > 0 && (
-                      <span className="w-1.5 h-1.5 rounded-[1px] bg-slate-300" />
+                      <span className="w-1.5 h-1.5 rounded-[1px] bg-white/40" />
                     )}
                     {gcalItems.length > 0 && (
-                      <span className="w-1.5 h-1.5 rounded-[1px] bg-emerald-600" />
+                      <span className="w-1.5 h-1.5 rounded-[1px] bg-emerald-400" />
                     )}
                   </div>
 
-                  {/* Desktop item preview lines (prioritize deadlines & Google events over recurring lectures) */}
+                  {/* Desktop item preview lines */}
                   <div className="hidden sm:flex flex-col gap-1 mt-1.5 w-full overflow-hidden">
                     {(viewMode === 'month'
                       ? [...dayItems].sort((a, b) => {
@@ -223,25 +225,25 @@ export function CalendarView({
                         <div
                           key={item.id}
                           className={`flex items-center gap-1 text-[11px] leading-tight truncate ${
-                            item.kind === 'task' ? 'font-medium text-slate-900' : 'text-slate-600'
+                            item.kind === 'task' ? 'font-medium text-white' : 'text-white/60'
                           }`}
                         >
                           <span
                             className={`w-1.5 h-1.5 rounded-[1px] shrink-0 ${
                               item.kind === 'google'
-                                ? 'bg-emerald-600'
+                                ? 'bg-emerald-400'
                                 : item.color === 'slate'
-                                ? 'bg-slate-400'
+                                ? 'bg-[#F26C4F]'
                                 : COURSE_SWATCH[item.color]
                             }`}
                           />
-                          <span className={`truncate ${item.task?.completed ? 'line-through text-slate-400' : ''}`}>
+                          <span className={`truncate ${item.task?.completed ? 'line-through text-white/35' : ''}`}>
                             {item.kind === 'class' ? item.course?.code : item.title}
                           </span>
                         </div>
                       ))}
                     {dayItems.length > (viewMode === 'week' ? 6 : 2) && (
-                      <span className="text-[10px] text-slate-500 font-mono">
+                      <span className="text-[10px] text-white/45 font-mono">
                         +{dayItems.length - (viewMode === 'week' ? 6 : 2)} more
                       </span>
                     )}
@@ -255,18 +257,18 @@ export function CalendarView({
         {/* Selected Day Agenda */}
         <aside
           aria-label="Selected day agenda"
-          className="xl:col-span-4 bg-white border border-slate-200 rounded-xl overflow-hidden"
+          className="xl:col-span-4 obsidian-card overflow-hidden"
         >
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+          <div className="px-5 py-4 border-b border-white/[0.08] flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="text-base font-semibold text-slate-900 truncate">
+              <h3 className="text-base font-bold text-white truncate">
                 {selectedDate.toLocaleDateString('en-US', {
                   weekday: 'short',
                   month: 'short',
                   day: 'numeric',
                 })}
               </h3>
-              <p className="text-xs text-slate-500 font-mono tabular-nums">
+              <p className="text-xs text-white/45 font-mono tabular-nums">
                 {selectedAgenda.length} scheduled {selectedAgenda.length === 1 ? 'item' : 'items'}
               </p>
             </div>
@@ -274,7 +276,7 @@ export function CalendarView({
             <button
               type="button"
               onClick={() => onAddTaskOnDate(selectedKey)}
-              className="min-h-[40px] px-3 py-1.5 inline-flex items-center gap-1 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3 py-1.5 inline-flex items-center gap-1 text-xs font-semibold text-white bg-[#F26C4F] hover:bg-[#e45c3f] rounded-xl transition-colors whitespace-nowrap shrink-0 active:scale-[0.98]"
             >
               <Plus className="w-3.5 h-3.5" />
               Add Due
@@ -283,20 +285,20 @@ export function CalendarView({
 
           {selectedAgenda.length === 0 ? (
             <div className="px-5 py-10 text-center">
-              <p className="text-sm text-slate-600">No lectures, deadlines, or synced events on this day.</p>
+              <p className="text-sm text-white/50">No lectures, deadlines, or synced events on this day.</p>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-100">
+            <ul className="divide-y divide-white/[0.06]">
               {selectedAgenda.map((item) => (
-                <li key={item.id} className="px-5 py-3.5">
+                <li key={item.id} className="px-5 py-3.5 hover:bg-white/[0.03] transition-colors">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-2.5 min-w-0">
                       <span
                         className={`w-2 h-2 rounded-[2px] mt-1.5 shrink-0 ${
                           item.kind === 'google'
-                            ? 'bg-emerald-600'
+                            ? 'bg-emerald-400'
                             : item.color === 'slate'
-                            ? 'bg-slate-400'
+                            ? 'bg-[#F26C4F]'
                             : COURSE_SWATCH[item.color]
                         }`}
                       />
@@ -305,20 +307,20 @@ export function CalendarView({
                           <button
                             type="button"
                             onClick={() => onEditTask(item.task!)}
-                            className={`text-left text-sm font-medium hover:text-blue-600 transition-colors ${
-                              item.task.completed ? 'line-through text-slate-400' : 'text-slate-900'
+                            className={`text-left text-sm font-medium hover:text-[#FF8D75] transition-colors ${
+                              item.task.completed ? 'line-through text-white/35' : 'text-white'
                             }`}
                           >
                             {item.title}
                           </button>
                         ) : (
-                          <div className="text-sm font-medium text-slate-900">{item.title}</div>
+                          <div className="text-sm font-medium text-white">{item.title}</div>
                         )}
-                        <div className="text-xs text-slate-500 mt-0.5">{item.subtitle}</div>
+                        <div className="text-xs text-white/45 mt-0.5">{item.subtitle}</div>
                       </div>
                     </div>
 
-                    <span className="text-xs font-mono tabular-nums text-slate-600 whitespace-nowrap shrink-0">
+                    <span className="text-xs font-mono tabular-nums text-white/55 whitespace-nowrap shrink-0">
                       {item.timeLabel}
                     </span>
                   </div>

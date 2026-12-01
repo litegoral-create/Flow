@@ -47,12 +47,12 @@ export function TasksView({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 text-white">
       {/* Filter & Search Toolbar */}
-      <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+      <div className="obsidian-card p-4 space-y-3">
         <div className="relative">
           <Search
-            className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            className="w-4 h-4 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             aria-hidden="true"
           />
           <input
@@ -61,12 +61,12 @@ export function TasksView({
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search assignments and exams"
             placeholder="Search by title, course name, or notes..."
-            className="w-full h-11 pl-9 pr-3 text-sm text-slate-900 bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+            className="w-full h-11 pl-9 pr-3 text-sm text-white placeholder:text-white/35 bg-[#121317] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F]"
           />
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
-          <div className="col-span-2 inline-flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
+          <div className="col-span-2 inline-flex items-center gap-1 p-1 bg-white/[0.07] rounded-xl">
             {(
               [
                 ['pending', 'Pending'],
@@ -79,10 +79,10 @@ export function TasksView({
                 key={val}
                 type="button"
                 onClick={() => setStatus(val)}
-                className={`flex-1 sm:flex-none min-h-[34px] px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`flex-1 sm:flex-none min-h-[34px] px-3 py-1 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
                   status === val
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-[#F26C4F] text-white'
+                    : 'text-white/65 hover:text-white'
                 }`}
               >
                 {label}
@@ -94,7 +94,7 @@ export function TasksView({
             aria-label="Filter by course"
             value={courseId}
             onChange={(e) => setCourseId(e.target.value)}
-            className="h-10 px-3 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+            className="h-10 px-3 text-xs font-medium text-white bg-[#121317] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F] [color-scheme:dark]"
           >
             <option value="all">All courses</option>
             {courses.map((c) => (
@@ -108,7 +108,7 @@ export function TasksView({
             aria-label="Filter by category"
             value={type}
             onChange={(e) => setType(e.target.value as 'all' | TaskType)}
-            className="h-10 px-3 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+            className="h-10 px-3 text-xs font-medium text-white bg-[#121317] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F] [color-scheme:dark]"
           >
             <option value="all">All types</option>
             <option value="exam">Exams</option>
@@ -121,7 +121,7 @@ export function TasksView({
             aria-label="Sort deadlines"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as 'dueDate' | 'priority' | 'weight')}
-            className="col-span-2 sm:col-span-1 h-10 px-3 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600 sm:ml-auto"
+            className="col-span-2 sm:col-span-1 h-10 px-3 text-xs font-medium text-white bg-[#121317] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F] sm:ml-auto [color-scheme:dark]"
           >
             <option value="dueDate">Sort: Due date</option>
             <option value="priority">Sort: Priority</option>
@@ -131,31 +131,31 @@ export function TasksView({
       </div>
 
       {/* Results List */}
-      <section className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-        <div className="px-5 py-3 border-b border-slate-100 flex items-center justify-between text-xs text-slate-500">
+      <section className="obsidian-card overflow-hidden">
+        <div className="px-5 py-3 border-b border-white/[0.07] flex items-center justify-between text-xs text-white/50">
           <span className="font-mono tabular-nums">
             Showing {filtered.length} of {tasks.length} items
           </span>
-          <span>Click any item to edit details</span>
+          <span>Tap any item to edit</span>
         </div>
 
         {filtered.length === 0 ? (
           <div className="px-5 py-12 text-center">
-            <p className="text-sm font-medium text-slate-900">No assignments or exams found</p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-sm font-medium text-white">No assignments or exams found</p>
+            <p className="text-xs text-white/50 mt-1">
               Adjust your search or filters, or create a new deadline.
             </p>
             <button
               type="button"
               onClick={onNewTask}
-              className="mt-4 min-h-[42px] px-4 py-2 inline-flex items-center gap-1.5 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+              className="mt-4 min-h-[42px] px-4 py-2 inline-flex items-center gap-1.5 text-sm font-semibold text-white bg-[#F26C4F] rounded-xl hover:bg-[#E25B3E] transition-colors"
             >
               <Plus className="w-4 h-4" />
               New Deadline
             </button>
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-white/[0.06]">
             {filtered.map((task) => {
               const course = courseMap.get(task.courseId);
               const urgency = getTaskUrgency(task, now);
@@ -164,7 +164,7 @@ export function TasksView({
               return (
                 <li
                   key={task.id}
-                  className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/80 transition-colors"
+                  className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.03] transition-colors"
                 >
                   <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                     <button
@@ -178,13 +178,13 @@ export function TasksView({
                       className="min-h-[44px] min-w-[44px] -ml-2 -my-1 flex items-center justify-center shrink-0"
                     >
                       <span
-                        className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
+                        className={`w-5 h-5 rounded-full flex items-center justify-center transition-colors ${
                           task.completed
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : 'bg-white border-slate-300 hover:border-blue-600'
+                            ? 'bg-[#34A853] text-white'
+                            : 'border-2 border-white/30 hover:border-[#F26C4F]'
                         }`}
                       >
-                        {task.completed && <Check className="w-3.5 h-3.5" />}
+                        {task.completed && <Check className="w-3.5 h-3.5 stroke-[2.5]" />}
                       </span>
                     </button>
 
@@ -192,21 +192,21 @@ export function TasksView({
                       <button
                         type="button"
                         onClick={() => onEditTask(task)}
-                        className={`text-left text-sm font-medium hover:text-blue-600 transition-colors block truncate max-w-full ${
-                          task.completed ? 'line-through text-slate-400' : 'text-slate-900'
+                        className={`text-left text-sm font-medium hover:text-[#F26C4F] transition-colors block truncate max-w-full ${
+                          task.completed ? 'line-through text-white/45' : 'text-white'
                         }`}
                       >
                         {task.title}
                       </button>
 
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-white/55">
                         <span className="inline-flex items-center gap-1.5">
                           <span
-                            className={`w-2 h-2 rounded-[2px] shrink-0 ${
-                              course ? COURSE_SWATCH[course.color] : 'bg-slate-400'
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              course ? COURSE_SWATCH[course.color] : 'bg-white/40'
                             }`}
                           />
-                          {course?.title ?? 'Course'}
+                          {course?.title ?? task.categoryLabel ?? 'General'}
                         </span>
                         <span aria-hidden="true">·</span>
                         <span>{capitalize(task.type)}</span>
@@ -221,7 +221,7 @@ export function TasksView({
                         {task.reminderEnabled && !task.completed && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="inline-flex items-center gap-1 text-slate-600">
+                            <span className="inline-flex items-center gap-1 text-white/65">
                               <Bell className="w-3 h-3" aria-hidden="true" />
                               Alert on
                             </span>
@@ -230,7 +230,7 @@ export function TasksView({
                         {task.googleEventId && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-emerald-700 font-medium">In Google Cal</span>
+                            <span className="text-[#4ADE80] font-medium">In Google Cal</span>
                           </>
                         )}
                       </div>
@@ -242,17 +242,17 @@ export function TasksView({
                       <div
                         className={`text-xs font-mono font-medium tabular-nums ${
                           task.completed
-                            ? 'text-emerald-700'
+                            ? 'text-[#4ADE80]'
                             : urgency === 'overdue'
-                            ? 'text-red-600'
+                            ? 'text-[#FF6B6B]'
                             : urgency === 'urgent'
-                            ? 'text-amber-600'
-                            : 'text-slate-800'
+                            ? 'text-[#F26C4F]'
+                            : 'text-white/85'
                         }`}
                       >
                         {task.completed ? 'Completed' : cd.label}
                       </div>
-                      <div className="text-[11px] text-slate-500 whitespace-nowrap">
+                      <div className="text-[11px] text-white/45 whitespace-nowrap">
                         {formatDueShort(task.dueDate, now)}
                       </div>
                     </div>
@@ -264,7 +264,7 @@ export function TasksView({
                           onClick={() => onSyncTask(task)}
                           aria-label={`Sync "${task.title}" to Google Calendar`}
                           title="Sync to Google Calendar"
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition-colors"
+                          className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-white/50 hover:bg-white/10 hover:text-white transition-colors"
                         >
                           <Upload className="w-4 h-4" />
                         </button>
@@ -274,7 +274,7 @@ export function TasksView({
                         onClick={() => onEditTask(task)}
                         aria-label={`Edit "${task.title}"`}
                         title="Edit"
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-white/50 hover:bg-white/10 hover:text-white transition-colors"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
@@ -283,7 +283,7 @@ export function TasksView({
                         onClick={() => onDeleteTask(task)}
                         aria-label={`Delete "${task.title}"`}
                         title="Delete"
-                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+                        className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-white/50 hover:bg-[#FF3B30]/15 hover:text-[#FF6B6B] transition-colors"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

@@ -107,22 +107,22 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] pt-[var(--sat)] sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm pt-[var(--sat)] sm:p-4 animate-ios-fade"
       role="dialog"
       aria-modal="true"
       aria-labelledby="course-modal-title"
     >
-      <div className="w-full sm:max-w-lg max-h-[calc(100dvh-var(--sat)-0.75rem)] sm:max-h-[90vh] flex flex-col bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-lg overflow-hidden pb-[var(--sab)] sm:pb-0">
-        <div className="sm:hidden w-10 h-1 bg-slate-300 rounded-full mx-auto mt-2.5" aria-hidden="true" />
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
-          <h2 id="course-modal-title" className="text-base font-semibold text-slate-900">
+      <div className="w-full sm:max-w-lg max-h-[calc(100dvh-var(--sat)-0.75rem)] sm:max-h-[90vh] flex flex-col bg-[#1F2127] text-white border border-white/10 rounded-t-[26px] sm:rounded-[22px] shadow-2xl overflow-hidden pb-[var(--sab)] sm:pb-0 animate-ios-sheet">
+        <div className="sm:hidden w-10 h-1.5 bg-white/20 rounded-full mx-auto mt-2.5" aria-hidden="true" />
+        <div className="flex items-center justify-between px-5 py-4 border-b border-white/[0.07]">
+          <h2 id="course-modal-title" className="text-base font-semibold text-white">
             {initialCourse ? 'Edit Course' : 'Add Custom Course'}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close course dialog"
-            className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+            className="min-h-[38px] min-w-[38px] -mr-2 flex items-center justify-center rounded-full bg-white/[0.08] text-white/75 hover:bg-white/15 hover:text-white transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -130,14 +130,14 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
 
         <form onSubmit={handleSubmit} className="overflow-y-auto px-5 py-4 space-y-4">
           {error && (
-            <div role="alert" className="px-3 py-2.5 text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg">
+            <div role="alert" className="px-3 py-2.5 text-xs font-medium text-[#FF8A8A] bg-[#FF3B30]/15 border border-[#FF3B30]/30 rounded-xl">
               {error}
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="sm:col-span-2">
-              <label htmlFor="course-title" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="course-title" className="block text-xs font-medium text-white/70 mb-1.5">
                 Custom Course Name
               </label>
               <input
@@ -145,29 +145,29 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Organic Chemistry or Senior Thesis"
-                className="w-full h-11 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                placeholder="e.g., Philosophy 101 or Organic Chemistry"
+                className="w-full h-11 px-3.5 text-sm text-white placeholder:text-white/35 bg-[#15161B] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F]"
               />
             </div>
 
             <div>
-              <label htmlFor="course-code" className="block text-xs font-medium text-slate-700 mb-1.5">
-                Short Code (optional)
+              <label htmlFor="course-code" className="block text-xs font-medium text-white/70 mb-1.5">
+                Short Code
               </label>
               <input
                 id="course-code"
                 type="text"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="e.g., CHEM 201"
-                className="w-full h-11 px-3 text-sm font-mono text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                placeholder="PHIL 101"
+                className="w-full h-11 px-3 text-sm font-mono text-white placeholder:text-white/35 bg-[#15161B] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F]"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div className="sm:col-span-2">
-              <label htmlFor="course-instructor" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="course-instructor" className="block text-xs font-medium text-white/70 mb-1.5">
                 Instructor
               </label>
               <input
@@ -176,12 +176,12 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
                 value={instructor}
                 onChange={(e) => setInstructor(e.target.value)}
                 placeholder="Dr. Sarah Kim"
-                className="w-full h-11 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full h-11 px-3.5 text-sm text-white placeholder:text-white/35 bg-[#15161B] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F]"
               />
             </div>
 
             <div>
-              <label htmlFor="course-credits" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="course-credits" className="block text-xs font-medium text-white/70 mb-1.5">
                 Credits
               </label>
               <input
@@ -191,13 +191,13 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
                 max={12}
                 value={credits}
                 onChange={(e) => setCredits(e.target.value)}
-                className="w-full h-11 px-3 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full h-11 px-3 text-sm font-mono tabular-nums text-white bg-[#15161B] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F]"
               />
             </div>
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-slate-700 mb-1.5">Meeting Days</span>
+            <span className="block text-xs font-medium text-white/70 mb-1.5">Meeting Days</span>
             <div className="grid grid-cols-7 gap-1.5">
               {DAY_OPTIONS.map((d) => {
                 const active = days.includes(d);
@@ -207,10 +207,10 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
                     type="button"
                     onClick={() => toggleDay(d)}
                     aria-pressed={active}
-                    className={`min-h-[42px] text-xs font-medium rounded-lg border transition-colors ${
+                    className={`min-h-[42px] text-xs font-semibold rounded-xl border transition-colors ${
                       active
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        ? 'bg-[#F26C4F] text-white border-[#F26C4F]'
+                        : 'bg-[#15161B] text-white/70 border-white/10 hover:text-white'
                     }`}
                   >
                     {WEEKDAY_SHORT[d]}
@@ -222,7 +222,7 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
             <div>
-              <label htmlFor="course-start" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="course-start" className="block text-xs font-medium text-white/70 mb-1.5">
                 Start
               </label>
               <input
@@ -230,12 +230,12 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
                 type="time"
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="w-full h-11 px-3 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full h-11 px-3 text-sm font-mono tabular-nums text-white bg-[#15161B] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F] [color-scheme:dark]"
               />
             </div>
 
             <div>
-              <label htmlFor="course-end" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="course-end" className="block text-xs font-medium text-white/70 mb-1.5">
                 End
               </label>
               <input
@@ -243,12 +243,12 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
                 type="time"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                className="w-full h-11 px-3 text-sm font-mono tabular-nums text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full h-11 px-3 text-sm font-mono tabular-nums text-white bg-[#15161B] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F] [color-scheme:dark]"
               />
             </div>
 
             <div className="col-span-2 sm:col-span-1">
-              <label htmlFor="course-location" className="block text-xs font-medium text-slate-700 mb-1.5">
+              <label htmlFor="course-location" className="block text-xs font-medium text-white/70 mb-1.5">
                 Location
               </label>
               <input
@@ -257,13 +257,13 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="Hall 204"
-                className="w-full h-11 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                className="w-full h-11 px-3 text-sm text-white placeholder:text-white/35 bg-[#15161B] border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F]"
               />
             </div>
           </div>
 
           <div>
-            <span className="block text-xs font-medium text-slate-700 mb-1.5">Color Marker</span>
+            <span className="block text-xs font-medium text-white/70 mb-1.5">Color Marker</span>
             <div className="flex items-center gap-2.5">
               {COLOR_OPTIONS.map((c) => (
                 <button
@@ -272,8 +272,10 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
                   onClick={() => setColor(c)}
                   aria-label={`Select ${c} course color`}
                   aria-pressed={color === c}
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center border transition-all ${
-                    color === c ? 'border-slate-900 ring-2 ring-slate-900/15' : 'border-slate-200 hover:border-slate-400'
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-all ${
+                    color === c
+                      ? 'border-white ring-2 ring-white/25 bg-white/10'
+                      : 'border-white/10 bg-[#15161B] hover:border-white/30'
                   }`}
                 >
                   <span className={`w-4 h-4 rounded-sm ${COURSE_SWATCH[c]}`} />
@@ -282,17 +284,17 @@ export function CourseModal({ open, initialCourse, onSave, onClose }: CourseModa
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/[0.07]">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] sm:min-h-[40px] px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[42px] px-4 py-2 text-sm font-medium text-white/80 bg-white/[0.08] rounded-xl hover:bg-white/15 transition-colors whitespace-nowrap shrink-0"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="min-h-[44px] sm:min-h-[40px] px-5 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-[#F26C4F] rounded-xl hover:bg-[#E25B3E] transition-colors whitespace-nowrap shrink-0"
             >
               {initialCourse ? 'Save Course' : 'Add Course'}
             </button>

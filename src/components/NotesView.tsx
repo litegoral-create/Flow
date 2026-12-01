@@ -75,11 +75,11 @@ interface NotesViewProps {
 }
 
 const HIGHLIGHT_SWATCHES = [
-  { label: 'Yellow', color: '#fef08a' },
-  { label: 'Amber', color: '#fed7aa' },
-  { label: 'Mint', color: '#bbf7d0' },
-  { label: 'Sky', color: '#bae6fd' },
-  { label: 'Pink', color: '#fbcfe8' },
+  { label: 'Yellow', color: 'rgba(250, 204, 21, 0.35)' },
+  { label: 'Coral', color: 'rgba(242, 108, 79, 0.38)' },
+  { label: 'Mint', color: 'rgba(52, 211, 153, 0.32)' },
+  { label: 'Sky', color: 'rgba(56, 189, 248, 0.34)' },
+  { label: 'Violet', color: 'rgba(167, 139, 250, 0.35)' },
   { label: 'Clear', color: 'transparent' },
 ];
 
@@ -411,7 +411,7 @@ export function NotesView({
         document.execCommand(
           'insertHTML',
           false,
-          `${cleanExpr} = <strong class="text-amber-700">${result}</strong> `
+          `${cleanExpr} = <strong class="text-amber-300">${result}</strong> `
         );
         syncFromEditorDom();
         onShowFeedback(`Solved: ${cleanExpr} = ${result}`);
@@ -431,7 +431,7 @@ export function NotesView({
           document.execCommand(
             'insertHTML',
             false,
-            `${suffix}<strong class="text-amber-700">${result}</strong> `
+            `${suffix}<strong class="text-amber-300">${result}</strong> `
           );
           syncFromEditorDom();
           onShowFeedback(`Solved: ${match[1].trim()} = ${result}`);
@@ -646,24 +646,23 @@ export function NotesView({
       : '';
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col lg:grid lg:grid-cols-[220px_280px_1fr] min-h-[calc(100dvh-11rem)] lg:min-h-[calc(100vh-8rem)]">
-      {/* COLUMN 1: Folders & Tags Sidebar (Desktop + compact horizontal strip on mobile list view) */}
+    <div className="obsidian-card overflow-hidden flex flex-col lg:grid lg:grid-cols-[220px_280px_1fr] min-h-[calc(100dvh-11rem)] lg:min-h-[calc(100vh-8rem)]">
+      {/* COLUMN 1: Folders & Tags Sidebar */}
       <aside
         className={`${
           mobileEditing ? 'hidden lg:flex' : 'flex'
-        } flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-50/70`}
+        } flex-col border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#14151A]`}
       >
-        {/* Mobile horizontal folder pills / Desktop vertical folder list */}
         <div className="p-3 lg:p-3.5 space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-white/45">
               Folders
             </span>
             <button
               type="button"
               onClick={() => setCreatingFolder((v) => !v)}
               aria-label="New folder"
-              className="min-h-[32px] px-2 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+              className="min-h-[32px] px-2 inline-flex items-center gap-1 text-xs font-semibold text-[#FF8D75] hover:bg-[#F26C4F]/15 rounded-lg transition-colors"
             >
               <FolderPlus className="w-3.5 h-3.5" />
               <span>New</span>
@@ -678,11 +677,11 @@ export function NotesView({
                 onChange={(e) => setNewFolderName(e.target.value)}
                 placeholder="Folder name..."
                 autoFocus
-                className="flex-1 min-w-0 h-9 px-2.5 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-blue-600"
+                className="flex-1 min-w-0 h-9 px-2.5 text-xs bg-[#121317] text-white placeholder:text-white/35 border border-white/15 rounded-lg focus:outline-none focus:border-[#F26C4F]"
               />
               <button
                 type="submit"
-                className="h-9 px-2.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700"
+                className="h-9 px-2.5 text-xs font-semibold text-white bg-[#F26C4F] hover:bg-[#e45c3f] rounded-lg"
               >
                 Add
               </button>
@@ -696,17 +695,17 @@ export function NotesView({
                 setScope('all');
                 setSelectedTag(null);
               }}
-              className={`shrink-0 lg:w-full min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+              className={`shrink-0 lg:w-full min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-xl transition-colors whitespace-nowrap ${
                 scope === 'all' && !selectedTag
-                  ? 'bg-amber-100/80 text-amber-950'
-                  : 'text-slate-700 hover:bg-slate-200/60'
+                  ? 'bg-amber-500/20 text-amber-200 ring-1 ring-inset ring-amber-400/25'
+                  : 'text-white/75 hover:bg-white/[0.06]'
               }`}
             >
               <span className="inline-flex items-center gap-2">
-                <Folder className="w-3.5 h-3.5 text-amber-600" />
+                <Folder className="w-3.5 h-3.5 text-amber-400" />
                 <span>All Notes</span>
               </span>
-              <span className="font-mono tabular-nums text-[11px] text-slate-500">
+              <span className="font-mono tabular-nums text-[11px] text-white/45">
                 {activeNotes.length}
               </span>
             </button>
@@ -717,17 +716,17 @@ export function NotesView({
                 setScope('pinned');
                 setSelectedTag(null);
               }}
-              className={`shrink-0 lg:w-full min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+              className={`shrink-0 lg:w-full min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-xl transition-colors whitespace-nowrap ${
                 scope === 'pinned'
-                  ? 'bg-amber-100/80 text-amber-950'
-                  : 'text-slate-700 hover:bg-slate-200/60'
+                  ? 'bg-amber-500/20 text-amber-200 ring-1 ring-inset ring-amber-400/25'
+                  : 'text-white/75 hover:bg-white/[0.06]'
               }`}
             >
               <span className="inline-flex items-center gap-2">
-                <Pin className="w-3.5 h-3.5 text-amber-600" />
+                <Pin className="w-3.5 h-3.5 text-amber-400" />
                 <span>Pinned</span>
               </span>
-              <span className="font-mono tabular-nums text-[11px] text-slate-500">
+              <span className="font-mono tabular-nums text-[11px] text-white/45">
                 {pinnedCount}
               </span>
             </button>
@@ -743,17 +742,17 @@ export function NotesView({
                       setScope(`folder:${folder.id}`);
                       setSelectedTag(null);
                     }}
-                    className={`flex-1 min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                    className={`flex-1 min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-xl transition-colors whitespace-nowrap ${
                       active
-                        ? 'bg-amber-100/80 text-amber-950'
-                        : 'text-slate-700 hover:bg-slate-200/60'
+                        ? 'bg-amber-500/20 text-amber-200 ring-1 ring-inset ring-amber-400/25'
+                        : 'text-white/75 hover:bg-white/[0.06]'
                     }`}
                   >
                     <span className="inline-flex items-center gap-2 truncate">
-                      <Folder className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+                      <Folder className="w-3.5 h-3.5 text-white/45 shrink-0" />
                       <span className="truncate">{folder.name}</span>
                     </span>
-                    <span className="font-mono tabular-nums text-[11px] text-slate-500">
+                    <span className="font-mono tabular-nums text-[11px] text-white/45">
                       {count}
                     </span>
                   </button>
@@ -761,7 +760,7 @@ export function NotesView({
                     type="button"
                     onClick={() => handleDeleteFolder(folder.id)}
                     aria-label={`Delete folder ${folder.name}`}
-                    className="hidden lg:group-hover:flex h-7 w-7 items-center justify-center rounded text-slate-400 hover:text-red-600"
+                    className="hidden lg:group-hover:flex h-7 w-7 items-center justify-center rounded text-white/35 hover:text-rose-400"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -780,14 +779,14 @@ export function NotesView({
                     setScope(`course:${course.id}`);
                     setSelectedTag(null);
                   }}
-                  className={`shrink-0 lg:w-full min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                  className={`shrink-0 lg:w-full min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-xl transition-colors whitespace-nowrap ${
                     active
-                      ? 'bg-blue-50 text-blue-800'
-                      : 'text-slate-700 hover:bg-slate-200/60'
+                      ? 'bg-[#F26C4F]/20 text-[#FF9B85] ring-1 ring-inset ring-[#F26C4F]/30'
+                      : 'text-white/75 hover:bg-white/[0.06]'
                   }`}
                 >
                   <span className="truncate">{course.title}</span>
-                  <span className="font-mono tabular-nums text-[11px] text-slate-500">
+                  <span className="font-mono tabular-nums text-[11px] text-white/45">
                     {count}
                   </span>
                 </button>
@@ -800,27 +799,27 @@ export function NotesView({
                 setScope('trash');
                 setSelectedTag(null);
               }}
-              className={`shrink-0 lg:w-full min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+              className={`shrink-0 lg:w-full min-h-[36px] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs font-medium rounded-xl transition-colors whitespace-nowrap ${
                 scope === 'trash'
-                  ? 'bg-red-50 text-red-700'
-                  : 'text-slate-600 hover:bg-slate-200/60'
+                  ? 'bg-rose-500/20 text-rose-300 ring-1 ring-inset ring-rose-400/25'
+                  : 'text-white/60 hover:bg-white/[0.06]'
               }`}
             >
               <span className="inline-flex items-center gap-2">
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Recently Deleted</span>
               </span>
-              <span className="font-mono tabular-nums text-[11px] text-slate-500">
+              <span className="font-mono tabular-nums text-[11px] text-white/45">
                 {trashedNotes.length}
               </span>
             </button>
           </div>
 
-          {/* Apple Notes Smart Tags Browser */}
+          {/* Smart Tags Browser */}
           {allTags.length > 0 && (
-            <div className="pt-2 border-t border-slate-200/80 space-y-1.5">
+            <div className="pt-2.5 border-t border-white/[0.08] space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 inline-flex items-center gap-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-white/45 inline-flex items-center gap-1">
                   <Hash className="w-3 h-3" />
                   Tags
                 </span>
@@ -828,7 +827,7 @@ export function NotesView({
                   <button
                     type="button"
                     onClick={() => setSelectedTag(null)}
-                    className="text-[11px] text-blue-600 hover:underline"
+                    className="text-[11px] text-[#FF8D75] hover:underline"
                   >
                     Clear
                   </button>
@@ -840,13 +839,13 @@ export function NotesView({
                     key={tag}
                     type="button"
                     onClick={() => setSelectedTag(selectedTag === tag ? null : tag)}
-                    className={`px-2 py-1 text-xs rounded-md border transition-colors ${
+                    className={`px-2 py-1 text-xs rounded-lg border transition-colors ${
                       selectedTag === tag
-                        ? 'bg-amber-100 border-amber-300 text-amber-900 font-medium'
-                        : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                        ? 'bg-amber-500/20 border-amber-400/40 text-amber-200 font-medium'
+                        : 'bg-white/[0.05] border-white/10 text-white/70 hover:bg-white/10'
                     }`}
                   >
-                    {tag} <span className="text-[10px] text-slate-400">{count}</span>
+                    {tag} <span className="text-[10px] text-white/40">{count}</span>
                   </button>
                 ))}
               </div>
@@ -860,26 +859,26 @@ export function NotesView({
         aria-label="Notes list"
         className={`${
           mobileEditing ? 'hidden lg:flex' : 'flex'
-        } flex-col border-r-0 lg:border-r border-slate-200 bg-white min-w-0`}
+        } flex-col border-r-0 lg:border-r border-white/[0.08] bg-[#18191E] min-w-0`}
       >
-        <div className="p-3 border-b border-slate-100 space-y-2.5">
+        <div className="p-3 border-b border-white/[0.08] space-y-2.5">
           <div className="flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-white/40 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search notes or #tags..."
                 aria-label="Search notes"
-                className="w-full h-9 pl-8 pr-3 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:bg-white focus:border-blue-600"
+                className="w-full h-9 pl-8 pr-3 text-xs bg-[#121317] text-white placeholder:text-white/35 border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F]"
               />
             </div>
             <button
               type="button"
               onClick={handleCreateNote}
               aria-label="New Note"
-              className="h-9 px-3 inline-flex items-center gap-1.5 text-xs font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="h-9 px-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#F26C4F] hover:bg-[#e45c3f] rounded-xl transition-colors whitespace-nowrap shrink-0 active:scale-[0.98]"
             >
               <FilePlus2 className="w-3.5 h-3.5" />
               <span>New</span>
@@ -891,7 +890,7 @@ export function NotesView({
               aria-label="Sort notes"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as NoteSortBy)}
-              className="h-8 px-2 text-xs text-slate-600 bg-white border border-slate-200 rounded-md focus:outline-none"
+              className="h-8 px-2 text-xs text-white/75 bg-[#121317] border border-white/10 rounded-lg focus:outline-none [color-scheme:dark]"
             >
               <option value="updated">Sorted by Date Edited</option>
               <option value="created">Sorted by Date Created</option>
@@ -903,7 +902,7 @@ export function NotesView({
                 <button
                   type="button"
                   onClick={handleEmptyTrash}
-                  className="h-8 px-2 text-xs font-medium text-red-600 hover:bg-red-50 rounded-md"
+                  className="h-8 px-2 text-xs font-semibold text-rose-400 hover:bg-rose-500/15 rounded-lg"
                 >
                   Empty
                 </button>
@@ -912,7 +911,7 @@ export function NotesView({
                 type="button"
                 onClick={() => setViewMode(viewMode === 'list' ? 'gallery' : 'list')}
                 aria-label={viewMode === 'list' ? 'Switch to gallery view' : 'Switch to list view'}
-                className="h-8 w-8 flex items-center justify-center rounded-md border border-slate-200 text-slate-600 hover:bg-slate-50"
+                className="h-8 w-8 flex items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] text-white/70 hover:bg-white/10"
               >
                 {viewMode === 'list' ? (
                   <LayoutGrid className="w-3.5 h-3.5" />
@@ -927,10 +926,10 @@ export function NotesView({
         <div className="flex-1 overflow-y-auto p-2.5 space-y-3">
           {visibleNotes.length === 0 ? (
             <div className="py-12 px-4 text-center space-y-2.5">
-              <p className="text-sm font-medium text-slate-700">
+              <p className="text-sm font-semibold text-white/85">
                 {scope === 'trash' ? 'Recently Deleted is empty' : 'No notes yet'}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-white/45">
                 {scope === 'trash'
                   ? 'Deleted notes appear here so you can restore them anytime.'
                   : 'Create a note for lecture summaries, checklists, sketches, tables, or quick math.'}
@@ -939,7 +938,7 @@ export function NotesView({
                 <button
                   type="button"
                   onClick={handleCreateNote}
-                  className="min-h-[38px] px-3.5 py-1.5 text-xs font-medium text-amber-900 bg-amber-100 hover:bg-amber-200 rounded-lg transition-colors"
+                  className="min-h-[38px] px-3.5 py-1.5 text-xs font-semibold text-white bg-[#F26C4F] hover:bg-[#e45c3f] rounded-xl transition-colors"
                 >
                   Create your first note
                 </button>
@@ -949,7 +948,7 @@ export function NotesView({
             <>
               {pinnedNotes.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <div className="px-2 text-[11px] font-bold uppercase tracking-wider text-white/40">
                     Pinned
                   </div>
                   <div className={viewMode === 'gallery' ? 'grid grid-cols-2 gap-2' : 'space-y-1'}>
@@ -970,7 +969,7 @@ export function NotesView({
               {regularNotes.length > 0 && (
                 <div className="space-y-1.5">
                   {pinnedNotes.length > 0 && (
-                    <div className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="px-2 text-[11px] font-bold uppercase tracking-wider text-white/40">
                       Notes
                     </div>
                   )}
@@ -993,23 +992,23 @@ export function NotesView({
         </div>
       </section>
 
-      {/* COLUMN 3: Apple Notes Rich Editor */}
+      {/* COLUMN 3: Rich Editor */}
       <section
         aria-label="Note editor"
         className={`${
           mobileEditing ? 'flex' : 'hidden lg:flex'
-        } flex-col min-w-0 bg-white relative`}
+        } flex-col min-w-0 bg-[#1B1D23] relative`}
       >
         {!selectedNote ? (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
-            <p className="text-base font-semibold text-slate-800">Select or create a note</p>
-            <p className="text-xs text-slate-500 max-w-xs">
+            <p className="text-base font-bold text-white">Select or create a note</p>
+            <p className="text-xs text-white/50 max-w-xs">
               Write lecture notes with checklists, tables, sketches, photo attachments, collapsible sections, #tags, passcode locks, and inline math.
             </p>
             <button
               type="button"
               onClick={handleCreateNote}
-              className="min-h-[40px] px-4 py-2 text-xs font-medium text-white bg-amber-600 hover:bg-amber-700 rounded-lg transition-colors"
+              className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#F26C4F] hover:bg-[#e45c3f] rounded-xl transition-colors"
             >
               + New Note
             </button>
@@ -1017,20 +1016,20 @@ export function NotesView({
         ) : (
           <>
             {/* Top Editor Action Bar */}
-            <div className="px-3 sm:px-4 py-2 border-b border-slate-100 flex items-center justify-between gap-2 bg-white">
+            <div className="px-3 sm:px-4 py-2 border-b border-white/[0.08] flex items-center justify-between gap-2 bg-[#18191E]">
               <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
                   onClick={() => setMobileEditing(false)}
                   aria-label="Back to notes list"
-                  className="lg:hidden min-h-[38px] px-2 inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:bg-amber-50 rounded-lg"
+                  className="lg:hidden min-h-[38px] px-2 inline-flex items-center gap-1 text-xs font-semibold text-[#FF8D75] hover:bg-[#F26C4F]/15 rounded-lg"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   <span>Notes</span>
                 </button>
 
                 {selectedNote.deletedAt ? (
-                  <span className="text-xs font-medium text-red-600">In Recently Deleted</span>
+                  <span className="text-xs font-semibold text-rose-400">In Recently Deleted</span>
                 ) : (
                   <div className="hidden sm:flex items-center gap-2 min-w-0">
                     <select
@@ -1039,7 +1038,7 @@ export function NotesView({
                       onChange={(e) =>
                         updateNoteById(selectedNote.id, { folderId: e.target.value || null })
                       }
-                      className="h-8 px-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-md max-w-[130px]"
+                      className="h-8 px-2 text-xs text-white/80 bg-[#121317] border border-white/10 rounded-lg max-w-[130px] [color-scheme:dark]"
                     >
                       <option value="">No Folder</option>
                       {folders.map((f) => (
@@ -1055,7 +1054,7 @@ export function NotesView({
                         onChange={(e) =>
                           updateNoteById(selectedNote.id, { courseId: e.target.value || null })
                         }
-                        className="h-8 px-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-md max-w-[140px]"
+                        className="h-8 px-2 text-xs text-white/80 bg-[#121317] border border-white/10 rounded-lg max-w-[140px] [color-scheme:dark]"
                       >
                         <option value="">No Course</option>
                         {courses.map((c) => (
@@ -1075,7 +1074,7 @@ export function NotesView({
                     <button
                       type="button"
                       onClick={() => handleRestoreNote(selectedNote)}
-                      className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg"
+                      className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-sky-300 bg-sky-500/15 hover:bg-sky-500/25 rounded-lg"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       Restore
@@ -1083,7 +1082,7 @@ export function NotesView({
                     <button
                       type="button"
                       onClick={() => handlePermanentDelete(selectedNote)}
-                      className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-lg"
+                      className="min-h-[36px] px-3 py-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-rose-300 bg-rose-500/15 hover:bg-rose-500/25 rounded-lg"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Delete Forever
@@ -1100,8 +1099,8 @@ export function NotesView({
                       title={selectedNote.pinned ? 'Unpin note' : 'Pin note'}
                       className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg transition-colors ${
                         selectedNote.pinned
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'text-white/60 hover:bg-white/10 hover:text-white'
                       }`}
                     >
                       {selectedNote.pinned ? (
@@ -1120,7 +1119,6 @@ export function NotesView({
                         if (!selectedNote.locked) {
                           setPasscodeModal({ mode: 'lock', noteId: selectedNote.id });
                         } else if (unlockedIds.has(selectedNote.id)) {
-                          // Re-lock immediately
                           setUnlockedIds((prev) => {
                             const next = new Set(prev);
                             next.delete(selectedNote.id);
@@ -1141,8 +1139,8 @@ export function NotesView({
                       }
                       className={`min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg transition-colors ${
                         selectedNote.locked
-                          ? 'bg-slate-900 text-white'
-                          : 'text-slate-600 hover:bg-slate-100'
+                          ? 'bg-[#F26C4F] text-white'
+                          : 'text-white/60 hover:bg-white/10 hover:text-white'
                       }`}
                     >
                       {selectedNote.locked && !unlockedIds.has(selectedNote.id) ? (
@@ -1161,16 +1159,16 @@ export function NotesView({
                           setHighlightMenuOpen(false);
                         }}
                         aria-label="Note actions"
-                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-white/60 hover:bg-white/10 hover:text-white"
                       >
                         <MoreHorizontal className="w-4 h-4" />
                       </button>
 
                       {moreMenuOpen && (
-                        <div className="absolute right-0 mt-1 w-56 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-30">
+                        <div className="absolute right-0 mt-1 w-56 bg-[#23252C] border border-white/15 rounded-2xl shadow-2xl py-1.5 z-30">
                           {/* Paper Style (Lines & Grids) */}
                           <div className="px-3 py-1.5">
-                            <span className="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                            <span className="block text-[11px] font-bold uppercase tracking-wider text-white/45 mb-1.5">
                               Lines & Grids
                             </span>
                             <div className="grid grid-cols-4 gap-1">
@@ -1183,10 +1181,10 @@ export function NotesView({
                                       updateNoteById(selectedNote.id, { paperStyle: style });
                                       setMoreMenuOpen(false);
                                     }}
-                                    className={`py-1 text-[11px] capitalize rounded border ${
+                                    className={`py-1 text-[11px] capitalize rounded-md border ${
                                       selectedNote.paperStyle === style
-                                        ? 'bg-amber-50 border-amber-400 text-amber-900 font-medium'
-                                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                        ? 'bg-[#F26C4F]/20 border-[#F26C4F] text-[#FF9B85] font-semibold'
+                                        : 'bg-white/[0.04] border-white/10 text-white/70 hover:bg-white/10'
                                     }`}
                                   >
                                     {style}
@@ -1196,7 +1194,7 @@ export function NotesView({
                             </div>
                           </div>
 
-                          <div className="my-1 border-t border-slate-100" />
+                          <div className="my-1 border-t border-white/10" />
 
                           <button
                             type="button"
@@ -1204,10 +1202,10 @@ export function NotesView({
                               onToggleAutoSortChecked();
                               setMoreMenuOpen(false);
                             }}
-                            className="w-full px-3 py-2 flex items-center justify-between text-xs text-slate-700 hover:bg-slate-50"
+                            className="w-full px-3 py-2 flex items-center justify-between text-xs text-white/85 hover:bg-white/[0.07]"
                           >
                             <span>Auto-sort checked items</span>
-                            {autoSortChecked && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                            {autoSortChecked && <Check className="w-3.5 h-3.5 text-[#FF8D75]" />}
                           </button>
 
                           {selectedNote.locked && (
@@ -1222,9 +1220,9 @@ export function NotesView({
                                   noteId: selectedNote.id,
                                 });
                               }}
-                              className="w-full px-3 py-2 flex items-center gap-2 text-xs text-slate-700 hover:bg-slate-50"
+                              className="w-full px-3 py-2 flex items-center gap-2 text-xs text-white/85 hover:bg-white/[0.07]"
                             >
-                              <LockOpen className="w-3.5 h-3.5 text-slate-500" />
+                              <LockOpen className="w-3.5 h-3.5 text-white/50" />
                               Remove Lock
                             </button>
                           )}
@@ -1232,9 +1230,9 @@ export function NotesView({
                           <button
                             type="button"
                             onClick={() => handleDuplicateNote(selectedNote)}
-                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-slate-700 hover:bg-slate-50"
+                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-white/85 hover:bg-white/[0.07]"
                           >
-                            <Copy className="w-3.5 h-3.5 text-slate-500" />
+                            <Copy className="w-3.5 h-3.5 text-white/50" />
                             Duplicate Note
                           </button>
 
@@ -1242,9 +1240,9 @@ export function NotesView({
                             type="button"
                             onClick={() => handleCopyNote(selectedNote)}
                             disabled={isLockedView}
-                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-white/85 hover:bg-white/[0.07] disabled:opacity-40"
                           >
-                            <Copy className="w-3.5 h-3.5 text-slate-500" />
+                            <Copy className="w-3.5 h-3.5 text-white/50" />
                             Copy Plain Text
                           </button>
 
@@ -1252,9 +1250,9 @@ export function NotesView({
                             type="button"
                             onClick={() => handleDownloadMarkdown(selectedNote)}
                             disabled={isLockedView}
-                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-white/85 hover:bg-white/[0.07] disabled:opacity-40"
                           >
-                            <Download className="w-3.5 h-3.5 text-slate-500" />
+                            <Download className="w-3.5 h-3.5 text-white/50" />
                             Export Markdown (.md)
                           </button>
 
@@ -1262,18 +1260,18 @@ export function NotesView({
                             type="button"
                             onClick={handlePrintNote}
                             disabled={isLockedView}
-                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-white/85 hover:bg-white/[0.07] disabled:opacity-40"
                           >
-                            <Printer className="w-3.5 h-3.5 text-slate-500" />
+                            <Printer className="w-3.5 h-3.5 text-white/50" />
                             Print / Save PDF
                           </button>
 
-                          <div className="my-1 border-t border-slate-100" />
+                          <div className="my-1 border-t border-white/10" />
 
                           <button
                             type="button"
                             onClick={() => handleMoveToTrash(selectedNote)}
-                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-red-600 hover:bg-red-50"
+                            className="w-full px-3 py-2 flex items-center gap-2 text-xs text-rose-400 hover:bg-rose-500/15"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                             Delete Note
@@ -1289,12 +1287,12 @@ export function NotesView({
             {/* Locked Note Gate */}
             {isLockedView ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
-                <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-700">
+                <div className="w-12 h-12 rounded-2xl bg-white/[0.08] border border-white/10 flex items-center justify-center text-[#FF8D75]">
                   <Lock className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-base font-semibold text-slate-900">This Note is Locked</h3>
-                  <p className="text-xs text-slate-500 max-w-xs">
+                  <h3 className="text-base font-bold text-white">This Note is Locked</h3>
+                  <p className="text-xs text-white/50 max-w-xs">
                     Enter your note passcode to view or edit &ldquo;{selectedNote.title || 'Untitled Note'}&rdquo;.
                   </p>
                 </div>
@@ -1305,16 +1303,16 @@ export function NotesView({
                     setPasscodeError(null);
                     setPasscodeModal({ mode: 'unlock', noteId: selectedNote.id });
                   }}
-                  className="min-h-[42px] px-5 py-2 text-sm font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg transition-colors"
+                  className="min-h-[42px] px-5 py-2 text-sm font-semibold text-white bg-[#F26C4F] hover:bg-[#e45c3f] rounded-xl transition-colors"
                 >
                   View Note
                 </button>
               </div>
             ) : (
               <>
-                {/* Apple Notes Rich Formatting Toolbar */}
+                {/* Rich Formatting Toolbar */}
                 {!selectedNote.deletedAt && (
-                  <div className="px-2.5 py-1.5 border-b border-slate-100 bg-slate-50/70 flex items-center gap-0.5 overflow-x-auto">
+                  <div className="px-2.5 py-1.5 border-b border-white/[0.08] bg-[#14151A] flex items-center gap-0.5 overflow-x-auto">
                     {/* Text Style Menu (Aa) */}
                     <div className="relative shrink-0">
                       <button
@@ -1325,45 +1323,45 @@ export function NotesView({
                         }}
                         aria-label="Text styles"
                         title="Text styles (Title, Heading, Body, Monostyled)"
-                        className="h-8 px-2 inline-flex items-center gap-1 text-xs font-semibold text-slate-700 hover:bg-slate-200/70 rounded-md"
+                        className="h-8 px-2 inline-flex items-center gap-1 text-xs font-semibold text-white/80 hover:bg-white/10 rounded-lg"
                       >
                         <Type className="w-3.5 h-3.5" />
                         <span>Aa</span>
                       </button>
                       {formatMenuOpen && (
-                        <div className="fixed sm:absolute left-4 sm:left-0 mt-1 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1 z-30">
+                        <div className="fixed sm:absolute left-4 sm:left-0 mt-1 w-44 bg-[#23252C] border border-white/15 rounded-xl shadow-2xl py-1 z-30">
                           <button
                             type="button"
                             onClick={() => applyBlockStyle('H1')}
-                            className="w-full px-3 py-1.5 text-left text-base font-bold text-slate-900 hover:bg-slate-50"
+                            className="w-full px-3 py-1.5 text-left text-base font-bold text-white hover:bg-white/10"
                           >
                             Title
                           </button>
                           <button
                             type="button"
                             onClick={() => applyBlockStyle('H2')}
-                            className="w-full px-3 py-1.5 text-left text-sm font-semibold text-slate-900 hover:bg-slate-50"
+                            className="w-full px-3 py-1.5 text-left text-sm font-semibold text-white hover:bg-white/10"
                           >
                             Heading
                           </button>
                           <button
                             type="button"
                             onClick={() => applyBlockStyle('H3')}
-                            className="w-full px-3 py-1.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            className="w-full px-3 py-1.5 text-left text-xs font-semibold text-white/80 hover:bg-white/10"
                           >
                             Subheading
                           </button>
                           <button
                             type="button"
                             onClick={() => applyBlockStyle('P')}
-                            className="w-full px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-50"
+                            className="w-full px-3 py-1.5 text-left text-xs text-white/80 hover:bg-white/10"
                           >
                             Body
                           </button>
                           <button
                             type="button"
                             onClick={() => applyBlockStyle('PRE')}
-                            className="w-full px-3 py-1.5 text-left text-xs font-mono text-slate-700 hover:bg-slate-50"
+                            className="w-full px-3 py-1.5 text-left text-xs font-mono text-white/80 hover:bg-white/10"
                           >
                             Monostyled
                           </button>
@@ -1395,10 +1393,10 @@ export function NotesView({
                           setFormatMenuOpen(false);
                         }}
                       >
-                        <Highlighter className="w-3.5 h-3.5 text-amber-600" />
+                        <Highlighter className="w-3.5 h-3.5 text-amber-400" />
                       </ToolbarBtn>
                       {highlightMenuOpen && (
-                        <div className="fixed sm:absolute left-4 sm:left-0 mt-1 p-2 bg-white border border-slate-200 rounded-xl shadow-lg flex items-center gap-1.5 z-30">
+                        <div className="fixed sm:absolute left-4 sm:left-0 mt-1 p-2 bg-[#23252C] border border-white/15 rounded-xl shadow-2xl flex items-center gap-1.5 z-30">
                           {HIGHLIGHT_SWATCHES.map((s) => (
                             <button
                               key={s.label}
@@ -1409,8 +1407,8 @@ export function NotesView({
                               }}
                               aria-label={`Highlight ${s.label}`}
                               title={s.label}
-                              className="w-6 h-6 rounded-full border border-slate-300 flex items-center justify-center text-[10px]"
-                              style={{ backgroundColor: s.color === 'transparent' ? '#fff' : s.color }}
+                              className="w-6 h-6 rounded-full border border-white/25 flex items-center justify-center text-[10px] text-white/80"
+                              style={{ backgroundColor: s.color === 'transparent' ? '#18191E' : s.color }}
                             >
                               {s.color === 'transparent' ? '×' : ''}
                             </button>
@@ -1429,7 +1427,7 @@ export function NotesView({
                     <ToolbarDivider />
 
                     <ToolbarBtn label="Insert checklist" onClick={insertChecklistItem}>
-                      <ListChecks className="w-3.5 h-3.5 text-amber-700" />
+                      <ListChecks className="w-3.5 h-3.5 text-amber-400" />
                     </ToolbarBtn>
                     <ToolbarBtn label="Bulleted list" onClick={() => execCmd('insertUnorderedList')}>
                       <List className="w-3.5 h-3.5" />
@@ -1465,7 +1463,7 @@ export function NotesView({
                       label="Solve math expression (=)"
                       onClick={handleEvaluateMath}
                     >
-                      <Calculator className="w-3.5 h-3.5 text-blue-600" />
+                      <Calculator className="w-3.5 h-3.5 text-[#FF8D75]" />
                     </ToolbarBtn>
 
                     <ToolbarDivider />
@@ -1489,7 +1487,7 @@ export function NotesView({
 
                 {/* Note Title + Editable Canvas */}
                 <div className={`flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-3 ${paperClass}`}>
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-400">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-white/40">
                     <span>
                       Edited {new Date(selectedNote.updatedAt).toLocaleString('en-US', {
                         month: 'short',
@@ -1510,7 +1508,7 @@ export function NotesView({
                         onChange={(e) =>
                           updateNoteById(selectedNote.id, { folderId: e.target.value || null })
                         }
-                        className="flex-1 h-8 px-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-md"
+                        className="flex-1 h-8 px-2 text-xs text-white/80 bg-[#121317] border border-white/10 rounded-lg [color-scheme:dark]"
                       >
                         <option value="">No Folder</option>
                         {folders.map((f) => (
@@ -1526,7 +1524,7 @@ export function NotesView({
                           onChange={(e) =>
                             updateNoteById(selectedNote.id, { courseId: e.target.value || null })
                           }
-                          className="flex-1 h-8 px-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-md"
+                          className="flex-1 h-8 px-2 text-xs text-white/80 bg-[#121317] border border-white/10 rounded-lg [color-scheme:dark]"
                         >
                           <option value="">No Course</option>
                           {courses.map((c) => (
@@ -1550,7 +1548,7 @@ export function NotesView({
                       updateNoteById(selectedNote.id, { title: nextTitle, tags });
                     }}
                     placeholder="Note Title"
-                    className="w-full text-xl sm:text-2xl font-bold tracking-tight text-slate-900 bg-transparent placeholder:text-slate-300 focus:outline-none"
+                    className="w-full text-xl sm:text-2xl font-bold tracking-tight text-white bg-transparent placeholder:text-white/25 focus:outline-none"
                   />
 
                   <div
@@ -1561,11 +1559,11 @@ export function NotesView({
                     onClick={handleEditorClick}
                     onKeyDown={handleEditorKeyDown}
                     data-placeholder="Start writing... Use #tags to organize, insert checklists, tables, sketches, or type 120 * 4 and tap the calculator icon."
-                    className="note-editor min-h-[320px] text-sm sm:text-[15px] leading-relaxed text-slate-800 focus:outline-none"
+                    className="note-editor min-h-[320px] text-sm sm:text-[15px] leading-relaxed text-white/90 focus:outline-none"
                   />
 
                   {selectedNote.tags.length > 0 && (
-                    <div className="pt-3 border-t border-slate-100 flex flex-wrap gap-1.5">
+                    <div className="pt-3 border-t border-white/[0.08] flex flex-wrap gap-1.5">
                       {selectedNote.tags.map((tag) => (
                         <button
                           key={tag}
@@ -1574,7 +1572,7 @@ export function NotesView({
                             setSelectedTag(tag);
                             setMobileEditing(false);
                           }}
-                          className="px-2 py-0.5 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-md"
+                          className="px-2 py-0.5 text-xs font-medium text-amber-200 bg-amber-500/15 border border-amber-400/25 rounded-md"
                         >
                           {tag}
                         </button>
@@ -1598,14 +1596,14 @@ export function NotesView({
       {/* Passcode Lock / Unlock Modal */}
       {passcodeModal && (
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-[2px] pt-[var(--sat)] sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/65 backdrop-blur-md pt-[var(--sat)] sm:p-4 animate-ios-fade"
           role="dialog"
           aria-modal="true"
           aria-labelledby="passcode-modal-title"
         >
-          <div className="w-full sm:max-w-sm bg-white border border-slate-200 rounded-t-2xl sm:rounded-xl shadow-lg overflow-hidden pb-[var(--sab)] sm:pb-0">
-            <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-slate-100">
-              <h2 id="passcode-modal-title" className="text-base font-semibold text-slate-900">
+          <div className="w-full sm:max-w-sm bg-[#1F2127] border border-white/10 rounded-t-[26px] sm:rounded-[24px] shadow-2xl overflow-hidden pb-[var(--sab)] sm:pb-0 animate-ios-sheet">
+            <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-white/[0.08]">
+              <h2 id="passcode-modal-title" className="text-base font-bold text-white">
                 {passcodeModal.mode === 'lock'
                   ? 'Lock Note'
                   : passcodeModal.mode === 'unlock'
@@ -1616,19 +1614,19 @@ export function NotesView({
                 type="button"
                 onClick={() => setPasscodeModal(null)}
                 aria-label="Close passcode dialog"
-                className="min-h-[36px] min-w-[36px] -mr-2 flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+                className="min-h-[36px] min-w-[36px] -mr-2 flex items-center justify-center rounded-xl text-white/60 hover:bg-white/10 hover:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
             <form onSubmit={handlePasscodeSubmit} className="p-5 space-y-3.5">
               {passcodeError && (
-                <div role="alert" className="px-3 py-2 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg">
+                <div role="alert" className="px-3 py-2 text-xs text-rose-200 bg-rose-500/15 border border-rose-500/30 rounded-xl">
                   {passcodeError}
                 </div>
               )}
               <div>
-                <label htmlFor="note-passcode" className="block text-xs font-medium text-slate-700 mb-1">
+                <label htmlFor="note-passcode" className="block text-xs font-medium text-white/70 mb-1">
                   {passcodeModal.mode === 'lock' ? 'Create Passcode (min 4 chars)' : 'Enter Passcode'}
                 </label>
                 <input
@@ -1638,12 +1636,12 @@ export function NotesView({
                   onChange={(e) => setPasscodeInput(e.target.value)}
                   autoFocus
                   placeholder="••••"
-                  className="w-full h-11 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                  className="w-full h-11 px-3 text-sm bg-[#121317] text-white placeholder:text-white/30 border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F]"
                 />
               </div>
               {passcodeModal.mode === 'lock' && (
                 <div>
-                  <label htmlFor="note-passcode-confirm" className="block text-xs font-medium text-slate-700 mb-1">
+                  <label htmlFor="note-passcode-confirm" className="block text-xs font-medium text-white/70 mb-1">
                     Confirm Passcode
                   </label>
                   <input
@@ -1652,7 +1650,7 @@ export function NotesView({
                     value={passcodeConfirm}
                     onChange={(e) => setPasscodeConfirm(e.target.value)}
                     placeholder="••••"
-                    className="w-full h-11 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
+                    className="w-full h-11 px-3 text-sm bg-[#121317] text-white placeholder:text-white/30 border border-white/10 rounded-xl focus:outline-none focus:border-[#F26C4F]"
                   />
                 </div>
               )}
@@ -1660,13 +1658,13 @@ export function NotesView({
                 <button
                   type="button"
                   onClick={() => setPasscodeModal(null)}
-                  className="min-h-[40px] px-4 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+                  className="min-h-[40px] px-4 py-2 text-xs font-medium text-white/80 bg-white/[0.06] border border-white/10 rounded-xl hover:bg-white/10"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-lg"
+                  className="min-h-[40px] px-4 py-2 text-xs font-semibold text-white bg-[#F26C4F] hover:bg-[#e45c3f] rounded-xl"
                 >
                   {passcodeModal.mode === 'lock'
                     ? 'Set Lock'
@@ -1699,7 +1697,7 @@ function ToolbarBtn({
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="h-8 min-w-[32px] px-1.5 shrink-0 flex items-center justify-center rounded-md text-slate-700 hover:bg-slate-200/70 transition-colors"
+      className="h-8 min-w-[32px] px-1.5 shrink-0 flex items-center justify-center rounded-lg text-white/75 hover:bg-white/10 hover:text-white transition-colors"
     >
       {children}
     </button>
@@ -1707,7 +1705,7 @@ function ToolbarBtn({
 }
 
 function ToolbarDivider() {
-  return <span className="w-px h-4 bg-slate-200 mx-1 shrink-0" aria-hidden="true" />;
+  return <span className="w-px h-4 bg-white/15 mx-1 shrink-0" aria-hidden="true" />;
 }
 
 function NoteListCard({
@@ -1733,22 +1731,22 @@ function NoteListCard({
         onClick={onSelect}
         className={`text-left p-3 rounded-xl border transition-colors flex flex-col justify-between h-32 ${
           active
-            ? 'bg-amber-50/70 border-amber-300'
-            : 'bg-slate-50/60 border-slate-200 hover:bg-slate-50'
+            ? 'bg-[#F26C4F]/15 border-[#F26C4F]/50'
+            : 'bg-white/[0.04] border-white/[0.08] hover:bg-white/[0.07]'
         }`}
       >
         <div className="space-y-1 min-w-0">
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-semibold text-slate-900 truncate">{title}</span>
-            {note.locked && <Lock className="w-3 h-3 text-slate-500 shrink-0" />}
+            <span className="text-xs font-semibold text-white truncate">{title}</span>
+            {note.locked && <Lock className="w-3 h-3 text-white/50 shrink-0" />}
           </div>
-          <p className="text-[11px] text-slate-500 line-clamp-3 leading-snug">
+          <p className="text-[11px] text-white/50 line-clamp-3 leading-snug">
             {note.locked ? 'Locked note' : snippet}
           </p>
         </div>
-        <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-slate-400">
+        <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-white/40">
           <span>{timeLabel}</span>
-          {note.pinned && <Pin className="w-3 h-3 text-amber-600" />}
+          {note.pinned && <Pin className="w-3 h-3 text-amber-400" />}
         </div>
       </button>
     );
@@ -1758,25 +1756,27 @@ function NoteListCard({
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors space-y-0.5 ${
-        active ? 'bg-amber-100/70' : 'hover:bg-slate-50'
+      className={`w-full text-left px-3 py-2.5 rounded-xl transition-colors space-y-0.5 ${
+        active
+          ? 'bg-[#F26C4F]/18 ring-1 ring-inset ring-[#F26C4F]/35'
+          : 'hover:bg-white/[0.05]'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-semibold text-slate-900 truncate">{title}</span>
+        <span className="text-sm font-semibold text-white truncate">{title}</span>
         <span className="inline-flex items-center gap-1 shrink-0">
-          {note.locked && <Lock className="w-3 h-3 text-slate-500" />}
-          {note.pinned && <Pin className="w-3 h-3 text-amber-600" />}
+          {note.locked && <Lock className="w-3 h-3 text-white/50" />}
+          {note.pinned && <Pin className="w-3 h-3 text-amber-400" />}
         </span>
       </div>
-      <div className="flex items-center gap-1.5 text-xs text-slate-500">
-        <span className="font-mono tabular-nums text-[11px] text-slate-400 shrink-0">
+      <div className="flex items-center gap-1.5 text-xs text-white/50">
+        <span className="font-mono tabular-nums text-[11px] text-white/40 shrink-0">
           {timeLabel}
         </span>
         <span className="truncate">{note.locked ? 'Locked' : snippet}</span>
       </div>
       {courseTitle && (
-        <div className="text-[11px] text-blue-600 truncate pt-0.5">{courseTitle}</div>
+        <div className="text-[11px] text-[#FF8D75] truncate pt-0.5">{courseTitle}</div>
       )}
     </button>
   );

@@ -33,6 +33,7 @@ export interface AcademicTask {
   courseId: string;
   title: string;
   type: TaskType;
+  categoryLabel?: string;
   dueDate: string; // ISO string YYYY-MM-DDTHH:mm
   priority: TaskPriority;
   weight?: number; // percentage of grade
@@ -90,4 +91,4 @@ export interface CalendarAgendaItem {
   googleEvent?: GoogleCalendarEvent;
 }
 
-export type ActiveTab = 'overview' | 'tasks' | 'calendar' | 'notes' | 'courses';
+export type ActiveTab = 'overview' | 'tasks' | 'calendar' | 'notes' | 'courses' | 'grocery' | 'gym';
