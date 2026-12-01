@@ -53,7 +53,7 @@ export function createSuggestedScheduleTasks(now: Date = new Date()): AcademicTa
       dueDate: `${todayKey}T09:00`,
       priority: 'medium',
       completed: false,
-      reminderEnabled: true,
+      reminderEnabled: false,
     },
     {
       id: 'sched-today-2',
@@ -64,7 +64,7 @@ export function createSuggestedScheduleTasks(now: Date = new Date()): AcademicTa
       dueDate: `${todayKey}T11:30`,
       priority: 'medium',
       completed: false,
-      reminderEnabled: true,
+      reminderEnabled: false,
     },
     {
       id: 'sched-today-3',
@@ -75,7 +75,7 @@ export function createSuggestedScheduleTasks(now: Date = new Date()): AcademicTa
       dueDate: `${todayKey}T14:30`,
       priority: 'high',
       completed: false,
-      reminderEnabled: true,
+      reminderEnabled: false,
     },
     {
       id: 'sched-today-4',
@@ -86,7 +86,7 @@ export function createSuggestedScheduleTasks(now: Date = new Date()): AcademicTa
       dueDate: `${todayKey}T18:00`,
       priority: 'low',
       completed: false,
-      reminderEnabled: true,
+      reminderEnabled: false,
     },
     {
       id: 'sched-tomorrow-1',
@@ -97,7 +97,7 @@ export function createSuggestedScheduleTasks(now: Date = new Date()): AcademicTa
       dueDate: `${tomorrowKey}T08:30`,
       priority: 'medium',
       completed: false,
-      reminderEnabled: true,
+      reminderEnabled: false,
     },
     {
       id: 'sched-tomorrow-2',
@@ -108,7 +108,7 @@ export function createSuggestedScheduleTasks(now: Date = new Date()): AcademicTa
       dueDate: `${tomorrowKey}T11:00`,
       priority: 'high',
       completed: false,
-      reminderEnabled: true,
+      reminderEnabled: false,
     },
     {
       id: 'sched-tomorrow-3',

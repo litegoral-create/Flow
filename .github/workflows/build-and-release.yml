@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release version tag (defaults to v1.0.9)"
+        description: "Release version tag (defaults to v1.0.10)"
         required: false
-        default: "v1.0.9"
+        default: "v1.0.10"
   push:
     branches: [main, master]
     tags:
@@ -85,7 +85,7 @@ jobs:
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             TAG="${{ github.ref_name }}"
           else
-            PKG_VER=$(node -p "require('./package.json').version || '1.0.9'")
+            PKG_VER=$(node -p "require('./package.json').version || '1.0.10'")
             TAG="v${PKG_VER}"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"

@@ -172,7 +172,7 @@ export function TodayTimelineView({
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5 text-white pt-[var(--sat)]">
+    <div className="max-w-2xl mx-auto space-y-5 text-white">
       {/* Top Row: Settings / Windows Button Top-Right */}
       <div className="space-y-3.5">
         <div className="flex items-center justify-end gap-2">

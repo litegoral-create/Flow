@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import {
   Bell,
   BookOpen,
@@ -234,6 +235,13 @@ export default function App() {
       localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
       // Ignore storage errors
+    }
+    if (Capacitor.isNativePlatform()) {
+      SystemBars.setStyle({
+        style: theme === 'light' ? SystemBarsStyle.Light : SystemBarsStyle.Dark,
+      }).catch(() => {
+        // Ignore on unsupported platforms
+      });
     }
   }, [theme]);
 
@@ -939,15 +947,17 @@ export default function App() {
 
         {/* Main Workspace Container */}
         <main
-          className={`flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 space-y-5 ${
-            activeWindow === 'academic'
-              ? 'pb-[calc(5.25rem+var(--sab))] lg:pb-8'
-              : 'pb-[calc(2rem+var(--sab))] lg:pb-8'
+          className={`flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pl-[max(1rem,var(--sal))] pr-[max(1rem,var(--sar))] space-y-5 ${
+            activeWindow === 'today'
+              ? 'pt-[calc(0.75rem+var(--sat))] sm:pt-[calc(1.25rem+var(--sat))] pb-[calc(2rem+var(--sab))] lg:pb-8'
+              : activeWindow === 'academic'
+              ? 'py-4 sm:py-6 pb-[calc(5.25rem+var(--sab))] lg:pb-8'
+              : 'py-4 sm:py-6 pb-[calc(2rem+var(--sab))] lg:pb-8'
           }`}
         >
           {/* Active Push Alerts Stack */}
           {activeAlerts.length > 0 && (
-            <div aria-live="polite" className="space-y-2">
+            <div aria-live="polite" className="space-y-2 max-w-2xl mx-auto">
               {activeAlerts.slice(0, 2).map((alert) => (
                 <div
                   key={alert.id}
@@ -973,7 +983,7 @@ export default function App() {
                           handleToggleComplete(alert.taskId);
                           handleDismissAlert(alert.id);
                         }}
-                        className="min-h-[36px] px-3 py-1 text-xs font-semibold text-white bg-[#F26C4F] hover:bg-[#E25B3E] rounded-xl transition-colors whitespace-nowrap"
+                        className="min-h-[36px] px-3 py-1 text-xs font-semibold text-white keep-white bg-[#F26C4F] hover:bg-[#E25B3E] rounded-xl transition-colors whitespace-nowrap"
                       >
                         Mark Done
                       </button>
